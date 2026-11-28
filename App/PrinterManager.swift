@@ -18,6 +18,12 @@ final class PrinterManager: NSObject, ObservableObject, CBCentralManagerDelegate
     @Published private(set) var progress: Double?
     @Published private(set) var lastMessage: String?
     @Published private(set) var log: [String] = []
+    /// نتيجة التعرّف التلقائي على الطابعة المتصلة.
+    @Published private(set) var autoMode: PrintMode = PrinterDetection.fallback
+    @Published private(set) var detectionSource: PrinterDetection.Source = .fallback
+    @Published private(set) var reportedModel: String?
+    private var identified = false
+    private var replyText = ""
 
     private var central: CBCentralManager!
     private var current: CBPeripheral?
@@ -100,6 +106,9 @@ final class PrinterManager: NSObject, ObservableObject, CBCentralManagerDelegate
     }
 
     private func reset() {
+        identified = false
+        replyText = ""
+        reportedModel = nil
         current = nil
         connectedName = nil
         isConnecting = false
@@ -162,6 +171,7 @@ final class PrinterManager: NSObject, ObservableObject, CBCentralManagerDelegate
             }
         }
         lines.append("write target: \(selectedTarget?.uuid.uuidString ?? "-")")
+        lines.append("auto mode: \(autoMode.rawValue) (\(detectionSource.rawValue)), reply: \(reportedModel ?? "-")")
         return (lines + log).joined(separator: "\n")
     }
 
@@ -236,6 +246,7 @@ final class PrinterManager: NSObject, ObservableObject, CBCentralManagerDelegate
         guard !isPrinting else { return }
         func rank(_ c: CBCharacteristic) -> Int { preferred.firstIndex(of: c.uuid.uuidString) ?? preferred.count }
         selectedTarget = writeTargets.min { rank($0) < rank($1) }
+        if selectedTarget != nil && !identified { identify(peripheral) }
         if selectedTarget != nil { isConnecting = false }
     }
 
@@ -255,8 +266,38 @@ final class PrinterManager: NSObject, ObservableObject, CBCentralManagerDelegate
         pump()
     }
 
+    /// يتعرف على الطابعة: أول شي من الاسم، وبعدين يسألها عن موديلها.
+    private func identify(_ peripheral: CBPeripheral) {
+        identified = true
+        if let known = PrinterDetection.match(connectedName) {
+            autoMode = known.mode
+            detectionSource = .name
+        } else {
+            autoMode = PrinterDetection.fallback
+            detectionSource = .fallback
+        }
+        note("detect by name: \(connectedName ?? "-") -> \(autoMode.rawValue) (\(detectionSource.rawValue))")
+        // سؤال الموديل بلغة MHT. الطابعات الثانية تتجاهله بأمان.
+        guard let target = selectedTarget else { return }
+        let type: CBCharacteristicWriteType = target.properties.contains(.writeWithoutResponse) ? .withoutResponse : .withResponse
+        peripheral.writeValue(Data(PrinterProtocol.queryModel), for: target, type: type)
+    }
+
+    private func readReply(_ value: Data) {
+        let text = String(decoding: value.filter { $0 >= 32 && $0 < 127 }, as: UTF8.self)
+        guard !text.isEmpty else { return }
+        replyText = String((replyText + text).suffix(64))
+        reportedModel = replyText.trimmingCharacters(in: .whitespaces)
+        if detectionSource != .name, let known = PrinterDetection.match(replyText) {
+            autoMode = known.mode
+            detectionSource = .reply
+            note("detect by reply: \(replyText) -> \(autoMode.rawValue)")
+        }
+    }
+
     func peripheral(_ peripheral: CBPeripheral, didUpdateValueFor characteristic: CBCharacteristic, error: Error?) {
         guard let value = characteristic.value else { return }
+        readReply(value)
         let hex = value.map { String(format: "%02X", $0) }.joined(separator: " ")
         let text = String(decoding: value.filter { $0 >= 32 && $0 < 127 }, as: UTF8.self)
         note("rx \(characteristic.uuid.uuidString): \(hex)  \(text)")

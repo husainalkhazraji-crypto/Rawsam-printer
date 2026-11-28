@@ -130,7 +130,7 @@ struct AdminView: View {
     @EnvironmentObject private var cloud: CloudLibrary
     @StateObject private var draft: AdminDraft
     @AppStorage("messagesLastSeen") private var lastSeen: Double = 0
-    @AppStorage("printMode") private var printMode: PrintMode = .mhtLegacy
+    @AppStorage("printModeOverride") private var modeOverride = "auto"
     @EnvironmentObject private var printer: PrinterManager
     @State private var copied = false
     @State private var newMessages = 0
@@ -216,8 +216,16 @@ struct AdminView: View {
             }
 
             Section {
-                Picker("طريقة الإرسال", selection: $printMode) {
-                    ForEach(PrintMode.allCases) { Text($0.title).tag($0) }
+                Picker("طريقة الإرسال", selection: $modeOverride) {
+                    Text("تلقائي").tag("auto")
+                    ForEach(PrintMode.allCases) { Text($0.title).tag($0.rawValue) }
+                }
+                if let name = printer.connectedName {
+                    LabeledContent("الطابعة المتصلة", value: name)
+                    LabeledContent("تعرّف عليها", value: "\(printer.autoMode.title) · \(printer.detectionSource.rawValue)")
+                    if let reply = printer.reportedModel {
+                        LabeledContent("جواب الطابعة", value: reply)
+                    }
                 }
                 Button(copied ? "انتسخ ✓" : "انسخ تقرير فحص الطابعة") {
                     UIPasteboard.general.string = printer.report()
@@ -226,7 +234,7 @@ struct AdminView: View {
             } header: {
                 Text("الطابعة (متقدم)")
             } footer: {
-                Text("خليها على MHT (١). غيّرها بس إذا جربت طابعة نوع ثاني وما طبعت.")
+                Text("خليها «تلقائي». غيّرها بس إذا طابعة ما طبعت، ودزلنا اسمها وتقرير الفحص حتى نضيفها للتعرّف التلقائي.")
             }
 
             Section("كلمة سر المدير") {

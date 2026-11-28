@@ -34,7 +34,9 @@ struct EditorView: View {
     @EnvironmentObject private var printer: PrinterManager
     @EnvironmentObject private var cloud: CloudLibrary
     @StateObject private var model = EditorModel()
-    @AppStorage("printMode") private var mode: PrintMode = .mhtLegacy
+    @AppStorage("printModeOverride") private var modeOverride = "auto"
+    /// تلقائي حسب الطابعة، إلا إذا المدير اختار طريقة ثابتة.
+    private var mode: PrintMode { PrintMode(rawValue: modeOverride) ?? printer.autoMode }
     @AppStorage("density") private var density: Density = .normal
     @State private var panel: Tool?
     @State private var loading = true
