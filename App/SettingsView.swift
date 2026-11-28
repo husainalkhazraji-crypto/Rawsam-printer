@@ -17,58 +17,11 @@ struct SettingsView: View {
 
     var body: some View {
         Form {
-            Section("الطباعة") {
-                Picker("حرارة الطباعة", selection: $density) {
-                    ForEach(Density.allCases) { Text($0.title).tag($0) }
-                }
-                Picker("طريقة الإرسال", selection: $mode) {
-                    ForEach(PrintMode.allCases) { Text($0.title).tag($0) }
-                }
-                Button("اطبع مستطيل الاختبار (4×2 سم)") {
-                    let test = PrinterProtocol.calibration(width: mode.widthDots)
-                    printer.send(PrinterProtocol.job(test, mode: mode, density: .low))
-                }
-                .disabled(!printer.isReady || printer.isPrinting)
-                if let message = printer.lastMessage {
-                    Text(message).foregroundStyle(.secondary)
-                }
-            }
-
-            Section("المكتبة") {
-                Button {
-                    Task { await cloud.refresh() }
-                } label: {
-                    HStack {
-                        Text("تحديث المكتبة")
-                        Spacer()
-                        if cloud.loading { ProgressView() }
-                    }
-                }
-                if let error = cloud.error { Text(error).foregroundStyle(.secondary) }
-            }
-
             SuggestionSection()
 
             if let social = cloud.config?.social, !SocialRow(social: social).isEmpty {
                 Section("تواصل ويّانا") {
                     SocialRow(social: social)
-                }
-            }
-
-            if printer.connectedName != nil {
-                Section("متقدم") {
-                    Picker("قناة الكتابة", selection: $printer.selectedTarget) {
-                        ForEach(printer.writeTargets, id: \.self) {
-                            Text($0.uuid.uuidString).tag(Optional($0))
-                        }
-                    }
-                    .pickerStyle(.navigationLink)
-                    Button("اسأل الطابعة عن موديلها") { printer.send(Data(PrinterProtocol.queryModel)) }
-                        .disabled(!printer.isReady || printer.isPrinting)
-                    Button(copied ? "انتسخ ✓" : "انسخ تقرير الفحص") {
-                        UIPasteboard.general.string = printer.report()
-                        copied = true
-                    }
                 }
             }
 
@@ -94,12 +47,6 @@ struct SettingsView: View {
             }
         }
         .navigationTitle("الإعدادات")
-        .onChange(of: density) { _, new in if new == .thick { heatWarning = true } }
-        .alert("تنبيه", isPresented: $heatWarning) {
-            Button("تمام", role: .cancel) {}
-        } message: {
-            Text(darkHeatWarning)
-        }
         .alert("Admin", isPresented: $askPassword) {
             SecureField("كلمة السر", text: $password)
             Button("دخول", action: checkPassword)
@@ -183,6 +130,9 @@ struct AdminView: View {
     @EnvironmentObject private var cloud: CloudLibrary
     @StateObject private var draft: AdminDraft
     @AppStorage("messagesLastSeen") private var lastSeen: Double = 0
+    @AppStorage("printMode") private var printMode: PrintMode = .mhtLegacy
+    @EnvironmentObject private var printer: PrinterManager
+    @State private var copied = false
     @State private var newMessages = 0
     @State private var newCategory = ""
     @State private var newPassword = ""
@@ -263,6 +213,20 @@ struct AdminView: View {
             }
             Section {
                 Stepper("البانرات تتبدل كل \(Int(draft.config.bannerSeconds)) ثانية", value: $draft.config.bannerSeconds, in: 1...10, step: 1)
+            }
+
+            Section {
+                Picker("طريقة الإرسال", selection: $printMode) {
+                    ForEach(PrintMode.allCases) { Text($0.title).tag($0) }
+                }
+                Button(copied ? "انتسخ ✓" : "انسخ تقرير فحص الطابعة") {
+                    UIPasteboard.general.string = printer.report()
+                    copied = true
+                }
+            } header: {
+                Text("الطابعة (متقدم)")
+            } footer: {
+                Text("خليها على MHT (١). غيّرها بس إذا جربت طابعة نوع ثاني وما طبعت.")
             }
 
             Section("كلمة سر المدير") {
