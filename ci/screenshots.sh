@@ -46,7 +46,18 @@ shoot() {   # $1 = اسم الجهاز، $2 = مجلد
     xcrun simctl terminate "$id" "$BUNDLE" 2>/dev/null || true
     xcrun simctl launch "$id" "$BUNDLE" -shot "$scene" >/dev/null
     sleep 25   # وقت تحميل المكتبة والصور
-    lim 60 xcrun simctl io "$id" screenshot "shots/$2/$n-$scene.png"
+    local f="shots/$2/$n-$scene.png" k
+    for k in 1 2 3 4; do
+      lim 60 xcrun simctl io "$id" screenshot "$f"
+      # إذا الصورة شبه فارغة (التطبيق بعده يحمّل) ننتظر ونعيد
+      /tmp/art/bin/python -c "import sys;from PIL import Image,ImageStat;s=ImageStat.Stat(Image.open(sys.argv[1]).convert('L'));sys.exit(0 if s.stddev[0]>25 else 1)" "$f" && break
+      echo "صورة فارغة ($scene)، نعيد"
+      if [ "$k" -ge 2 ]; then
+        xcrun simctl terminate "$id" "$BUNDLE" 2>/dev/null || true
+        xcrun simctl launch "$id" "$BUNDLE" -shot "$scene" >/dev/null
+      fi
+      sleep 20
+    done
     n=$((n + 1))
   done
   lim 120 xcrun simctl shutdown "$id" || true
