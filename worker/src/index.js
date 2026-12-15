@@ -1,8 +1,12 @@
 // سيرفر Rawsam printer على Cloudflare Workers (مجاني).
 // يخزن بـ KV: الإعدادات (config)، الصور (file:<name>)، رسائل المستخدمين (msg:<id>)، وبيانات المدير (admin).
 
+import adminPage from './admin.html';
+import privacyPage from './privacy.html';
+import supportPage from './support.html';
+
 const DAY = 86400;
-const MESSAGE_TTL = 7 * DAY;      // الرسائل تنحذف وحدها بعد أسبوع
+// الرسائل تبقى لحين ما يحذفها المدير
 const MAX_TEXT = 300;
 const MAX_CONTACT = 60;
 
@@ -12,6 +16,10 @@ const json = (data, status = 200, extra = {}) =>
     headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...extra },
   });
 const fail = (message, status = 400) => json({ error: message }, status);
+const page = (html, extra = {}) =>
+  new Response(html, {
+    headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache', 'x-content-type-options': 'nosniff', ...extra },
+  });
 
 const enc = new TextEncoder();
 const hex = (buf) => [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
@@ -74,6 +82,14 @@ export default {
 
     if (method === 'OPTIONS') return new Response(null, { status: 204 });
 
+    // ===== صفحات =====
+    if (method === 'GET' && (path === '/admin' || path === '/admin.html')) {
+      return page(adminPage, { 'x-frame-options': 'DENY', 'referrer-policy': 'no-referrer', 'x-robots-tag': 'noindex' });
+    }
+    if (method === 'GET' && path === '/privacy') return page(privacyPage);
+    if (method === 'GET' && path === '/support') return page(supportPage);
+    if (method === 'GET' && path === '/') return Response.redirect(url.origin + '/support', 302);
+
     // ===== عام =====
     if (method === 'GET' && path === '/config') {
       const config = (await env.DATA.get('config', 'json')) || { version: 1, categories: [], banners: [] };
@@ -111,7 +127,7 @@ export default {
       await env.DATA.put(`rl:dev:${device}:${day}`, '1', { expirationTtl: DAY });
       const id = `${Date.now()}-${hex(crypto.getRandomValues(new Uint8Array(4)))}`;
       // نخزن الرسالة بالـ metadata حتى نقراها كلها بطلب واحد.
-      await env.DATA.put('msg:' + id, '', { expirationTtl: MESSAGE_TTL, metadata: { t: text, c: contact, d: Date.now() } });
+      await env.DATA.put('msg:' + id, '', { metadata: { t: text, c: contact, d: Date.now() } });
       return json({ ok: true });
     }
 
@@ -169,6 +185,9 @@ export default {
 
       if (method === 'GET' && path === '/admin/messages') {
         const keys = await listKeys(env, 'msg:');
+        // الرسائل القديمة كانت تنحذف بعد أسبوع: نشيل منها الحذف التلقائي
+        const expiring = keys.filter((k) => k.expiration && k.metadata);
+        if (expiring.length) ctx.waitUntil(Promise.all(expiring.map((k) => env.DATA.put(k.name, '', { metadata: k.metadata }))));
         const messages = keys
           .filter((k) => k.metadata)
           .map((k) => ({ id: k.name.slice(4), text: k.metadata.t, contact: k.metadata.c || null, date: k.metadata.d }))

@@ -1,0 +1,21 @@
+name: App Store screenshots
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [ci/screenshots.sh, .github/workflows/screenshots.yml]
+permissions:
+  contents: write
+jobs:
+  shots:
+    runs-on: macos-15-intel
+    steps:
+      - uses: actions/checkout@v5
+      - run: bash ci/screenshots.sh
+      - name: Publish to the screenshots branch
+        run: |
+          cd shots
+          git init -q -b screenshots
+          git add -A
+          git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -qm "App Store screenshots"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" screenshots

@@ -77,7 +77,10 @@ struct HomeView: View {
                 }
             }
         }
-        .task { await cloud.refresh() }
+        .task {
+            await cloud.refresh()
+            await openScreenshotScene()
+        }
     }
 
     private var header: some View {
@@ -132,7 +135,23 @@ struct HomeView: View {
         .buttonStyle(.plain)
     }
 
-    private let columns = [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)]
+    /// عمودين بالآيفون، وأكثر بالآيباد حسب العرض.
+    /// لصور الآب ستور فقط: أداة البناء تفتح التطبيق على صفحة معينة (-shot library|editor|settings).
+    private func openScreenshotScene() async {
+        let args = ProcessInfo.processInfo.arguments
+        guard let i = args.firstIndex(of: "-shot"), i + 1 < args.count else { return }
+        let categories = cloud.config?.categories.filter { !$0.items.isEmpty } ?? []
+        switch args[i + 1] {
+        case "library": tab = categories.first?.id
+        case "library2": tab = (categories.dropFirst().first ?? categories.first)?.id
+        case "editor":
+            if let item = categories.first?.items.first { path.append(Route.editor(.remote(Cloud.file(item.file)))) }
+        case "settings": path.append(Route.settings)
+        default: break
+        }
+    }
+
+    private let columns = [GridItem(.adaptive(minimum: 150, maximum: 260), spacing: 12)]
 
     @ViewBuilder
     private var grid: some View {
@@ -331,9 +350,11 @@ struct BannerView: View {
                     .allowsHitTesting(false)
                 }
             }
-            .frame(height: square ? nil : height)
-            .aspectRatio(square ? 1 : nil, contentMode: .fit)
+            // نفس الشكل بالآيفون والآيباد: العرض للارتفاع 2.5، وبالآيباد ما يتجاوز 720 نقطة عرض.
+            .aspectRatio(square ? 1 : 2.5, contentMode: .fit)
             .clipShape(RoundedRectangle(cornerRadius: 18))
+            .frame(maxWidth: square ? nil : 720)
+            .frame(maxWidth: .infinity)
             .task(id: items) {
                 guard items.count > 1 else { return }
                 while !Task.isCancelled {

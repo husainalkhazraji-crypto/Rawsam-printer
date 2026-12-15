@@ -1,0 +1,322 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>لوحة مدير Rawsam</title>
+<style>
+:root{--brand:#d6122a;--ok:#1fa352;--bg:#f2f2f7;--card:#fff;--text:#111;--muted:#6b6b72;--line:#e3e3e8;--soft:#f6f6f9}
+@media (prefers-color-scheme:dark){:root{--bg:#000;--card:#1c1c1e;--text:#f2f2f7;--muted:#9a9aa2;--line:#333338;--soft:#2a2a2e}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 -apple-system,"Segoe UI",Tahoma,sans-serif;padding-bottom:110px}
+header{position:sticky;top:0;z-index:5;background:var(--card);border-bottom:1px solid var(--line);padding:12px 16px;display:flex;align-items:center;gap:10px}
+header h1{font-size:18px;margin:0;flex:1}
+nav{display:flex;gap:6px;overflow-x:auto;padding:10px 16px;background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:53px;z-index:4}
+nav button{flex:none;border:0;background:var(--soft);color:var(--text);padding:8px 14px;border-radius:20px;font:inherit;font-size:15px;cursor:pointer}
+nav button.on{background:var(--brand);color:#fff}
+main{max-width:900px;margin:0 auto;padding:16px}
+.card{background:var(--card);border-radius:16px;padding:16px;margin-bottom:16px}
+.card h2{font-size:17px;margin:0 0 4px}
+.hint{color:var(--muted);font-size:13px;margin:0 0 12px}
+input[type=text],input[type=password],input[type=url]{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:10px;font:inherit;background:var(--card);color:var(--text)}
+label.f{display:block;font-size:14px;color:var(--muted);margin:12px 0 4px}
+.btn{border:0;border-radius:10px;padding:10px 16px;font:inherit;font-weight:600;cursor:pointer;background:var(--soft);color:var(--text)}
+.btn.primary{background:var(--brand);color:#fff}
+.btn.small{padding:6px 10px;font-size:14px;font-weight:500}
+.btn:disabled{opacity:.5;cursor:default}
+.row{display:flex;gap:8px;align-items:center}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px}
+.grid.wide{grid-template-columns:repeat(auto-fill,minmax(240px,1fr))}
+.tile{background:var(--soft);border-radius:12px;overflow:hidden;position:relative}
+.tile img{width:100%;aspect-ratio:1;object-fit:cover;display:block;background:#fff}
+.grid.wide .tile img{aspect-ratio:2.2}
+.tile .tools{display:flex;justify-content:space-between;padding:4px}
+.tile .tools button{border:0;background:none;color:var(--text);font-size:18px;cursor:pointer;padding:4px 8px;border-radius:8px}
+.tile .tools button.del{color:var(--brand)}
+.tile input{border-radius:0;border:0;border-top:1px solid var(--line);font-size:13px;padding:8px}
+.add{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:4px;border:2px dashed var(--line);border-radius:12px;min-height:120px;color:var(--muted);cursor:pointer;font-size:14px}
+.add span{font-size:30px;line-height:1}
+.list .item{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.list .item:last-child{border-bottom:0}
+.list .item img{width:52px;height:52px;border-radius:10px;object-fit:cover;background:#fff}
+.list .item .name{flex:1;cursor:pointer}
+.list .item .name small{display:block;color:var(--muted)}
+.msg{padding:12px 0;border-bottom:1px solid var(--line)}
+.msg:last-child{border-bottom:0}
+.msg .meta{display:flex;gap:8px;align-items:center;color:var(--muted);font-size:13px;margin-top:6px;flex-wrap:wrap}
+.msg .new{background:var(--brand);color:#fff;border-radius:6px;padding:0 6px;font-size:12px}
+.msg p{margin:0;white-space:pre-wrap;word-break:break-word}
+.badge{background:var(--brand);color:#fff;border-radius:10px;padding:0 7px;font-size:12px;margin-inline-start:4px}
+.savebar{position:fixed;bottom:0;left:0;right:0;background:var(--card);border-top:1px solid var(--line);padding:12px 16px calc(12px + env(safe-area-inset-bottom));display:none;align-items:center;gap:12px;z-index:6}
+.savebar.show{display:flex}
+.savebar .txt{flex:1;font-size:14px}
+.login{max-width:380px;margin:12vh auto;padding:0 16px;text-align:center}
+.login .card{text-align:start}
+.err{color:var(--brand);font-size:14px;min-height:20px;margin-top:8px}
+.okmsg{color:var(--ok);font-size:14px;margin-top:8px}
+.toast{position:fixed;top:70px;left:50%;transform:translateX(-50%);background:#222;color:#fff;padding:10px 16px;border-radius:12px;z-index:10;font-size:14px;display:none;max-width:90vw}
+input[type=range]{width:100%}
+.back{background:none;border:0;color:var(--brand);font:inherit;cursor:pointer;padding:0;margin-bottom:10px}
+</style>
+</head>
+<body>
+<div id="toast" class="toast"></div>
+<div id="app"></div>
+<script>
+const MAX = { library: 2000, wide: 1600, square: 1000 };
+const SECTIONS = [
+  { key: 'banners', title: 'بانر الصفحة الرئيسية', hint: 'صور عريضة تتبدل أعلى الصفحة الرئيسية. لكل صورة رابط اختياري.', wide: true, max: MAX.wide },
+  { key: 'editorBanners', title: 'إعلان صفحة الطباعة', hint: 'يظهر أعلى صفحة التعديل والطباعة.', wide: true, max: MAX.wide },
+  { key: 'settingsBanners', title: 'منتجاتنا (أسفل الإعدادات)', hint: 'صور مربعة تظهر ثلاثاً ثلاثاً وتتحرك وحدها.', wide: false, max: MAX.square },
+];
+const SOCIAL = [
+  ['instagram', 'إنستغرام (اسم الحساب أو رابط)'],
+  ['facebook', 'فيسبوك (اسم الصفحة أو رابط)'],
+  ['tiktok', 'تيك توك (اسم الحساب أو رابط)'],
+  ['whatsapp', 'رقم الواتساب (مثل 07701234567)'],
+];
+
+let token = null, saved = null, draft = null, messages = [], tab = 'messages', openCat = null, busy = false;
+try { token = localStorage.getItem('rawsamToken'); } catch {}
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const uid = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now() + '-' + Math.random().toString(16).slice(2)).toLowerCase();
+const dirty = () => JSON.stringify(draft) !== JSON.stringify(saved);
+function toast(t) { const el = $('#toast'); el.textContent = t; el.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(() => el.style.display = 'none', 2600); }
+
+async function api(method, path, body, type) {
+  const headers = {};
+  if (token) headers.authorization = 'Bearer ' + token;
+  if (body !== undefined && !type) { headers['content-type'] = 'application/json'; body = JSON.stringify(body); }
+  if (type) headers['content-type'] = type;
+  const res = await fetch(path, { method, headers, body });
+  const data = await res.json().catch(() => ({}));
+  if (res.status === 401 && path !== '/admin/login') { logout(); throw new Error('انتهت الجلسة، سجّل الدخول من جديد'); }
+  if (!res.ok) throw new Error(data.error || ('خطأ من السيرفر (' + res.status + ')'));
+  return data;
+}
+
+function logout() { token = null; try { localStorage.removeItem('rawsamToken'); } catch {} render(); }
+
+function normalize(c) {
+  c = c || {};
+  c.version = c.version || 1;
+  c.bannerSeconds = c.bannerSeconds || 3;
+  c.banners = c.banners || []; c.editorBanners = c.editorBanners || []; c.settingsBanners = c.settingsBanners || [];
+  c.categories = c.categories || []; c.social = c.social || {};
+  return c;
+}
+
+async function load() {
+  const [cfg, msgs] = await Promise.all([fetch('/config', { cache: 'no-store' }).then((r) => r.json()), api('GET', '/admin/messages')]);
+  saved = normalize(cfg); draft = structuredClone(saved); messages = msgs;
+}
+
+// ===== الصور: تصغير وضغط داخل المتصفح ثم رفع =====
+async function toJPEG(file, maxSide) {
+  const bmp = await createImageBitmap(file).catch(() => null);
+  let img = bmp;
+  if (!img) {
+    img = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error('صيغة الصورة غير مدعومة')); i.src = URL.createObjectURL(file); });
+  }
+  const w = img.width, h = img.height, s = Math.min(1, maxSide / Math.max(w, h));
+  const c = document.createElement('canvas'); c.width = Math.round(w * s); c.height = Math.round(h * s);
+  const ctx = c.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height); ctx.drawImage(img, 0, 0, c.width, c.height);
+  return await new Promise((ok) => c.toBlob(ok, 'image/jpeg', 0.85));
+}
+
+async function addImages(files, maxSide, list) {
+  files = [...files]; if (!files.length) return;
+  busy = true;
+  try {
+    for (let i = 0; i < files.length; i++) {
+      toast(`جاري رفع الصور ${i + 1} من ${files.length}`);
+      const blob = await toJPEG(files[i], maxSide);
+      const name = uid() + '.jpg';
+      await api('PUT', '/admin/files/' + name, blob, 'image/jpeg');
+      list.push({ file: name });
+      render();
+    }
+    toast('تمت إضافة الصور. اضغط «حفظ ونشر» لتظهر للمستخدمين');
+  } catch (e) { toast(e.message); }
+  busy = false; render();
+}
+
+function move(list, i, d) { const j = i + d; if (j < 0 || j >= list.length) return; [list[i], list[j]] = [list[j], list[i]]; render(); }
+
+async function save() {
+  busy = true; render();
+  try {
+    const res = await api('PUT', '/admin/config', draft);
+    saved = normalize(res); draft = structuredClone(saved);
+    toast('تم الرفع ✓ ستصل التغييرات إلى جميع المستخدمين');
+  } catch (e) { toast(e.message); }
+  busy = false; render();
+}
+
+// ===== روابط التواصل للرسائل =====
+function contactLink(t) {
+  t = (t || '').trim(); if (!t) return null;
+  if (/^https?:\/\//i.test(t)) return t;
+  const d = t.replace(/[^\d]/g, '');
+  if (d.length >= 8 && /^[+\d\s()-]+$/.test(t)) return 'https://wa.me/' + (d.startsWith('0') ? '964' + d.slice(1) : d);
+  return 'https://instagram.com/' + t.replace(/^@/, '');
+}
+
+// ===== الواجهة =====
+function render() {
+  const app = $('#app');
+  if (!token) {
+    app.innerHTML = `<div class="login"><h1>لوحة مدير Rawsam</h1><div class="card">
+      <label class="f">كلمة السر</label><input id="pw" type="password" autocomplete="current-password">
+      <div style="margin-top:14px"><button class="btn primary" id="go" style="width:100%">دخول</button></div>
+      <div class="err" id="err"></div></div></div>`;
+    const go = async () => {
+      $('#err').textContent = '';
+      try {
+        const r = await api('POST', '/admin/login', { password: $('#pw').value });
+        token = r.token; try { localStorage.setItem('rawsamToken', token); } catch {}
+        await start();
+      } catch (e) { $('#err').textContent = e.message; }
+    };
+    $('#go').onclick = go; $('#pw').onkeydown = (e) => { if (e.key === 'Enter') go(); };
+    return;
+  }
+  if (!draft) { app.innerHTML = '<p style="text-align:center;margin-top:30vh">جاري التحميل…</p>'; return; }
+
+  let seen = 0; try { seen = Number(localStorage.getItem('rawsamSeen') || 0); } catch {}
+  const newCount = messages.filter((m) => m.date > seen).length;
+  const tabs = [['messages', 'الرسائل' + (newCount ? `<span class="badge">${newCount}</span>` : '')], ['library', 'الأقسام'], ['banners', 'البانرات'], ['links', 'الروابط'], ['settings', 'الإعدادات']];
+  app.innerHTML = `<header><h1>لوحة مدير Rawsam</h1><button class="btn small" id="out">خروج</button></header>
+    <nav>${tabs.map(([k, t]) => `<button data-tab="${k}" class="${tab === k ? 'on' : ''}">${t}</button>`).join('')}</nav>
+    <main id="main"></main>
+    <div class="savebar ${dirty() ? 'show' : ''}"><div class="txt">لديك تغييرات غير منشورة</div>
+      <button class="btn" id="undo" ${busy ? 'disabled' : ''}>تراجع</button>
+      <button class="btn primary" id="save" ${busy ? 'disabled' : ''}>${busy ? 'جاري الحفظ…' : 'حفظ ونشر'}</button></div>`;
+  $('#out').onclick = logout;
+  document.querySelectorAll('nav button').forEach((b) => b.onclick = () => { tab = b.dataset.tab; openCat = null; render(); });
+  $('#save').onclick = save;
+  $('#undo').onclick = () => { draft = structuredClone(saved); render(); };
+  ({ messages: viewMessages, library: viewLibrary, banners: viewBanners, links: viewLinks, settings: viewSettings })[tab]($('#main'), seen);
+}
+
+function viewMessages(el, seen) {
+  el.innerHTML = `<div class="card"><h2>رسائل المستخدمين</h2><p class="hint">تبقى الرسائل محفوظة إلى أن تحذفها أنت.</p>
+    ${messages.length ? messages.map((m) => {
+      const link = contactLink(m.contact);
+      return `<div class="msg"><p>${esc(m.text)}</p><div class="meta">
+        ${m.date > seen ? '<span class="new">جديدة</span>' : ''}
+        <span>${new Date(m.date).toLocaleString('ar-IQ', { dateStyle: 'medium', timeStyle: 'short' })}</span>
+        ${m.contact ? (link ? `<a href="${esc(link)}" target="_blank" rel="noopener">${esc(m.contact)}</a>` : esc(m.contact)) : ''}
+        <span style="flex:1"></span><button class="btn small" data-del="${esc(m.id)}" style="color:var(--brand)">حذف</button></div></div>`;
+    }).join('') : '<p class="hint">لا توجد رسائل</p>'}</div>`;
+  el.querySelectorAll('[data-del]').forEach((b) => b.onclick = async () => {
+    if (!confirm('حذف هذه الرسالة؟')) return;
+    try { await api('DELETE', '/admin/messages/' + encodeURIComponent(b.dataset.del)); messages = messages.filter((m) => m.id !== b.dataset.del); render(); }
+    catch (e) { toast(e.message); }
+  });
+  const latest = Math.max(0, ...messages.map((m) => m.date));
+  if (latest > seen) { try { localStorage.setItem('rawsamSeen', String(latest)); } catch {} }
+}
+
+function imageGrid(list, { wide, max, links }) {
+  const id = 'f' + Math.random().toString(36).slice(2);
+  const html = `<div class="grid ${wide ? 'wide' : ''}">${list.map((it, i) => `<div class="tile">
+      <img src="/files/${encodeURIComponent(it.file)}" loading="lazy" alt="">
+      <div class="tools"><button data-mv="${i}:-1" title="تقديم">→</button><button class="del" data-rm="${i}" title="حذف">🗑</button><button data-mv="${i}:1" title="تأخير">←</button></div>
+      ${links ? `<input type="url" placeholder="رابط عند الضغط (اختياري)" data-link="${i}" value="${esc(it.link || '')}">` : ''}
+    </div>`).join('')}
+    <label class="add" for="${id}"><span>+</span>إضافة صور</label></div>
+    <input type="file" id="${id}" accept="image/*" multiple hidden>`;
+  const bind = (root) => {
+    root.querySelector('#' + id).onchange = (e) => addImages(e.target.files, max, list);
+    root.querySelectorAll('[data-rm]').forEach((b) => { if (b.closest('.card') !== root) return; b.onclick = () => { if (confirm('حذف الصورة؟')) { list.splice(+b.dataset.rm, 1); render(); } }; });
+    root.querySelectorAll('[data-mv]').forEach((b) => { if (b.closest('.card') !== root) return; const [i, d] = b.dataset.mv.split(':').map(Number); b.onclick = () => move(list, i, d); });
+    root.querySelectorAll('[data-link]').forEach((inp) => { if (inp.closest('.card') !== root) return; inp.oninput = () => { const v = inp.value.trim(); if (v) list[+inp.dataset.link].link = v; else delete list[+inp.dataset.link].link; refreshBar(); }; });
+  };
+  return { html, bind };
+}
+
+function refreshBar() { document.querySelector('.savebar')?.classList.toggle('show', dirty()); }
+
+function viewLibrary(el) {
+  if (openCat !== null && draft.categories[openCat]) {
+    const c = draft.categories[openCat];
+    const g = imageGrid(c.items, { wide: false, max: MAX.library, links: false });
+    el.innerHTML = `<button class="back" id="back">→ الأقسام</button><div class="card">
+      <label class="f">اسم القسم</label><input type="text" id="cname" value="${esc(c.name)}">
+      <h2 style="margin-top:16px">الصور (${c.items.length})</h2>${g.html}</div>`;
+    $('#back').onclick = () => { openCat = null; render(); };
+    $('#cname').oninput = (e) => { c.name = e.target.value; refreshBar(); };
+    g.bind(el.querySelector('.card'));
+    return;
+  }
+  el.innerHTML = `<div class="card"><h2>الأقسام</h2><p class="hint">اضغط على القسم لتغيير اسمه وصوره، واستخدم الأسهم للترتيب.</p>
+    <div class="list">${draft.categories.map((c, i) => `<div class="item">
+      ${c.items[0] ? `<img src="/files/${encodeURIComponent(c.items[0].file)}" loading="lazy" alt="">` : '<img alt="">'}
+      <div class="name" data-open="${i}">${esc(c.name)}<small>${c.items.length} صورة</small></div>
+      <button class="btn small" data-up="${i}">↑</button><button class="btn small" data-down="${i}">↓</button>
+      <button class="btn small" data-delcat="${i}" style="color:var(--brand)">حذف</button></div>`).join('')}</div>
+    <div class="row" style="margin-top:12px"><input type="text" id="newcat" placeholder="اسم قسم جديد"><button class="btn primary" id="addcat">إضافة</button></div></div>`;
+  el.querySelectorAll('[data-open]').forEach((b) => b.onclick = () => { openCat = +b.dataset.open; render(); });
+  el.querySelectorAll('[data-up]').forEach((b) => b.onclick = () => move(draft.categories, +b.dataset.up, -1));
+  el.querySelectorAll('[data-down]').forEach((b) => b.onclick = () => move(draft.categories, +b.dataset.down, 1));
+  el.querySelectorAll('[data-delcat]').forEach((b) => b.onclick = () => {
+    const c = draft.categories[+b.dataset.delcat];
+    if (confirm(`حذف قسم «${c.name}» مع ${c.items.length} صورة؟`)) { draft.categories.splice(+b.dataset.delcat, 1); render(); }
+  });
+  const add = () => { const n = $('#newcat').value.trim(); if (!n) return; draft.categories.push({ id: uid(), name: n, items: [] }); render(); };
+  $('#addcat').onclick = add; $('#newcat').onkeydown = (e) => { if (e.key === 'Enter') add(); };
+}
+
+function viewBanners(el) {
+  el.innerHTML = '';
+  for (const s of SECTIONS) {
+    const card = document.createElement('div'); card.className = 'card';
+    const g = imageGrid(draft[s.key], { wide: s.wide, max: s.max, links: s.key !== 'settingsBanners' });
+    card.innerHTML = `<h2>${s.title}</h2><p class="hint">${s.hint}</p>${g.html}`;
+    el.appendChild(card); g.bind(card);
+  }
+  const t = document.createElement('div'); t.className = 'card';
+  t.innerHTML = `<h2>سرعة البانرات</h2><p class="hint" id="secs">تتبدل كل ${draft.bannerSeconds} ثانية</p>
+    <input type="range" min="2" max="10" step="1" value="${draft.bannerSeconds}" id="sec">`;
+  el.appendChild(t);
+  $('#sec').oninput = (e) => { draft.bannerSeconds = +e.target.value; $('#secs').textContent = `تتبدل كل ${draft.bannerSeconds} ثانية`; refreshBar(); };
+}
+
+function viewLinks(el) {
+  el.innerHTML = `<div class="card"><h2>رابط شريط منتجاتنا</h2><p class="hint">رابط واحد يُفتح عند الضغط على شريط منتجاتنا.</p>
+    <input type="url" id="plink" value="${esc(draft.productsLink || '')}" placeholder="https://"></div>
+    <div class="card"><h2>روابط التواصل</h2><p class="hint">تظهر كأيقونات في صفحة الإعدادات. اترك الحقل فارغاً لإخفاء الأيقونة.</p>
+    ${SOCIAL.map(([k, t]) => `<label class="f">${t}</label><input type="text" data-soc="${k}" value="${esc(draft.social[k] || '')}">`).join('')}</div>`;
+  $('#plink').oninput = (e) => { const v = e.target.value.trim(); if (v) draft.productsLink = v; else delete draft.productsLink; refreshBar(); };
+  el.querySelectorAll('[data-soc]').forEach((i) => i.oninput = () => { const v = i.value.trim(); if (v) draft.social[i.dataset.soc] = v; else delete draft.social[i.dataset.soc]; refreshBar(); });
+}
+
+function viewSettings(el) {
+  el.innerHTML = `<div class="card"><h2>كلمة سر المدير</h2><p class="hint">6 أحرف أو أكثر. بعد التغيير تحتاج الأجهزة الأخرى إلى تسجيل الدخول من جديد.</p>
+    <input type="password" id="np" placeholder="كلمة سر جديدة" autocomplete="new-password">
+    <input type="password" id="np2" placeholder="أعد كتابة كلمة السر" autocomplete="new-password" style="margin-top:8px">
+    <div style="margin-top:12px"><button class="btn primary" id="chpw">تغيير كلمة السر</button></div><div id="pwres"></div></div>`;
+  $('#chpw').onclick = async () => {
+    const a = $('#np').value, b = $('#np2').value, out = $('#pwres');
+    if (a.length < 6) { out.className = 'err'; out.textContent = 'يجب أن تكون كلمة السر 6 أحرف أو أكثر'; return; }
+    if (a !== b) { out.className = 'err'; out.textContent = 'كلمتا السر غير متطابقتين'; return; }
+    try { const r = await api('POST', '/admin/password', { password: a }); token = r.token; try { localStorage.setItem('rawsamToken', token); } catch {} out.className = 'okmsg'; out.textContent = 'تم تغيير كلمة السر ✓'; $('#np').value = $('#np2').value = ''; }
+    catch (e) { out.className = 'err'; out.textContent = e.message; }
+  };
+}
+
+window.addEventListener('beforeunload', (e) => { if (draft && dirty()) { e.preventDefault(); e.returnValue = ''; } });
+
+async function start() {
+  render();
+  if (!token) return;
+  try { await load(); } catch (e) { if (token) toast(e.message); }
+  render();
+}
+start();
+</script>
+</body>
+</html>

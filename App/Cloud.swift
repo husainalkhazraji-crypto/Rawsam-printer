@@ -36,7 +36,6 @@ struct LibraryConfig: Codable, Hashable {
 
 enum Cloud {
     static let base = URL(string: "https://rawsam.husain-alkhazraji.workers.dev/")!
-    static let sessionKey = "adminSession"
 
     static func file(_ name: String) -> URL {
         base.appendingPathComponent("files").appendingPathComponent(name)
@@ -81,14 +80,6 @@ final class CloudLibrary: ObservableObject {
     }
 }
 
-struct UserMessage: Codable, Identifiable, Hashable {
-    let id: String
-    let text: String
-    let contact: String?
-    let date: Double   // ملي ثانية
-    var time: Date { Date(timeIntervalSince1970: date / 1000) }
-}
-
 enum ServerError: LocalizedError {
     case message(String)
     var errorDescription: String? {
@@ -99,18 +90,14 @@ enum ServerError: LocalizedError {
 /// كل الاتصال بالسيرفر.
 enum Server {
     private struct Failure: Decodable { let error: String }
-    private struct Token: Decodable { let token: String }
 
     private static func call(_ method: String, _ path: String, body: Data? = nil,
-                             contentType: String = "application/json", admin: Bool = false) async throws -> Data {
+                             contentType: String = "application/json") async throws -> Data {
         var request = URLRequest(url: URL(string: path, relativeTo: Cloud.base)!)
         request.httpMethod = method
         request.cachePolicy = .reloadIgnoringLocalCacheData
         request.httpBody = body
         if body != nil { request.setValue(contentType, forHTTPHeaderField: "Content-Type") }
-        if admin, let token = Keychain.read(Cloud.sessionKey) {
-            request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
-        }
         let data: Data
         let response: URLResponse
         do { (data, response) = try await URLSession.shared.data(for: request) } catch {
@@ -130,39 +117,5 @@ enum Server {
     static func sendMessage(text: String, contact: String) async throws {
         let device = UIDevice.current.identifierForVendor?.uuidString ?? UUID().uuidString
         _ = try await call("POST", "messages", body: encode(["text": text, "contact": contact, "device": device]))
-    }
-
-    // المدير
-    static func login(password: String) async throws {
-        let data = try await call("POST", "admin/login", body: encode(["password": password]))
-        Keychain.save(try JSONDecoder().decode(Token.self, from: data).token, for: Cloud.sessionKey)
-    }
-
-    static func changePassword(_ password: String) async throws {
-        let data = try await call("POST", "admin/password", body: encode(["password": password]), admin: true)
-        Keychain.save(try JSONDecoder().decode(Token.self, from: data).token, for: Cloud.sessionKey)
-    }
-
-    /// يرفع الصور الجديدة وبعدين الإعدادات. السيرفر يحذف الصور الي ما عاد مستخدمة.
-    static func publish(config: LibraryConfig, newFiles: [String: Data], progress: @escaping (String) -> Void) async throws -> LibraryConfig {
-        var done = 0
-        for (name, data) in newFiles {
-            done += 1
-            progress("جاري رفع الصور \(done) من \(newFiles.count)")
-            _ = try await call("PUT", "admin/files/\(name)", body: data, contentType: "image/jpeg", admin: true)
-        }
-        progress("جاري حفظ التغييرات…")
-        var clean = config
-        clean.passwordHash = nil
-        let saved = try await call("PUT", "admin/config", body: try JSONEncoder().encode(clean), admin: true)
-        return try JSONDecoder().decode(LibraryConfig.self, from: saved)
-    }
-
-    static func messages() async throws -> [UserMessage] {
-        try JSONDecoder().decode([UserMessage].self, from: try await call("GET", "admin/messages", admin: true))
-    }
-
-    static func deleteMessage(_ id: String) async throws {
-        _ = try await call("DELETE", "admin/messages/\(id)", admin: true)
     }
 }

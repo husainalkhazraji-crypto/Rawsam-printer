@@ -73,3 +73,6 @@ await check('image', async () => { const r = await fetch(base + '/files/' + firs
 await check('admin without login', async () => (await fetch(base + '/admin/messages')).status);
 await check('wrong password', async () => (await fetch(base + '/admin/login', { method: 'POST', body: JSON.stringify({ password: 'wrong-test' }) })).status);
 await check('long message rejected', async () => (await fetch(base + '/messages', { method: 'POST', body: JSON.stringify({ text: 'x'.repeat(301), device: 'ci-test' }) })).status);
+await check('admin page', async () => (await fetch(base + '/admin')).status);
+await check('privacy page', async () => (await fetch(base + '/privacy')).status);
+await check('support page', async () => (await fetch(base + '/support')).status);

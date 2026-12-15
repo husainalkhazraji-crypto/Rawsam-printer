@@ -112,6 +112,8 @@ struct ProductsStrip: View {
             }
             .aspectRatio(3.1, contentMode: .fit)
         }
+        .frame(maxWidth: 640)
+        .frame(maxWidth: .infinity)
         .contentShape(Rectangle())
         .onTapGesture { if let link { openURL(link) } }
         .task(id: items) {
