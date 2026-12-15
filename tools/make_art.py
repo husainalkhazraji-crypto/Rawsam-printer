@@ -15,10 +15,16 @@ def write(folder, contents, files):
     for name, im in files.items(): im.save(os.path.join(path, name))
     open(os.path.join(path, 'Contents.json'), 'w').write(json.dumps(contents))
 
-# الأيقونة: اللوكو على خلفية بيضاء مع هامش
-side = int(max(art.size) * 1.22)
-icon = Image.new('RGB', (side, side), 'white')
-icon.paste(art, ((side - art.width) // 2, (side - art.height) // 2))
+# الأيقونة: إذا أكو branding/app_icon.png نستخدمه مثل ما هو، وإلا اللوكو على خلفية بيضاء مع هامش
+custom = os.path.join(root, 'branding', 'app_icon.png')
+if os.path.exists(custom):
+    src = Image.open(custom).convert('RGBA')
+    icon = Image.new('RGB', src.size, 'white'); icon.paste(src, mask=src.split()[3])
+    s = min(icon.size); icon = icon.crop(((icon.width - s) // 2, (icon.height - s) // 2, (icon.width + s) // 2, (icon.height + s) // 2))
+else:
+    side = int(max(art.size) * 1.22)
+    icon = Image.new('RGB', (side, side), 'white')
+    icon.paste(art, ((side - art.width) // 2, (side - art.height) // 2))
 write('AppIcon.appiconset',
       {"images": [{"filename": "AppIcon.png", "idiom": "universal", "platform": "ios", "size": "1024x1024"}], "info": {"author": "xcode", "version": 1}},
       {'AppIcon.png': icon.resize((1024, 1024), Image.LANCZOS)})

@@ -1,0 +1,21 @@
+name: Upload to App Store
+# يشتغل بس يدوياً، من Actions ← Upload to App Store ← Run workflow
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "رقم الإصدار بالآب ستور (مثلاً 1.0)"
+        required: true
+        default: "1.0"
+jobs:
+  upload:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v5
+      - run: bash ci/appstore.sh
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
+          APP_VERSION: ${{ inputs.version }}
+          BUILD_NUMBER: ${{ github.run_number }}
