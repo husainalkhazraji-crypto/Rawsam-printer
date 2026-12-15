@@ -293,14 +293,16 @@ extension UIImage {
         var alpha = [UInt8](repeating: 0, count: w * h)
         let ok = alpha.withUnsafeMutableBytes { buf -> Bool in
             guard let ctx = CGContext(data: buf.baseAddress, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w,
-                                      space: nil, bitmapInfo: CGImageAlphaInfo.alphaOnly.rawValue) else { return false }
+                                      space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue) else { return false }
+            ctx.setFillColor(gray: 1, alpha: 1)
+            ctx.fill(CGRect(x: 0, y: 0, width: w, height: h))
             ctx.draw(cg, in: CGRect(x: 0, y: 0, width: w, height: h))
             return true
         }
         guard ok else { return self }
         var minX = w, minY = h, maxX = -1, maxY = -1
         for y in 0..<h {
-            for x in 0..<w where alpha[y * w + x] > 20 {
+            for x in 0..<w where alpha[y * w + x] < 200 {
                 if x < minX { minX = x }; if x > maxX { maxX = x }
                 if y < minY { minY = y }; if y > maxY { maxY = y }
             }
