@@ -19,12 +19,22 @@ RUNTIME=$(xcrun simctl list runtimes -j | python3 -c "import json,sys;r=[x for x
 echo "runtime: $RUNTIME"
 mkdir -p shots
 
+# أي أمر يعلق أكثر من المهلة ينقطع بدل ما يعلق التشغيل ساعات
+lim() { local t=$1; shift; perl -e 'alarm shift; exec @ARGV' "$t" "$@"; }
+
 shoot() {   # $1 = اسم الجهاز، $2 = مجلد
   local type id
   type=$(xcrun simctl list devicetypes -j | python3 -c "import json,sys;n=sys.argv[1];print(next(d['identifier'] for d in json.load(sys.stdin)['devicetypes'] if d['name']==n))" "$1")
-  id=$(xcrun simctl create "shot-$2" "$type" "$RUNTIME")
-  xcrun simctl boot "$id"
-  xcrun simctl bootstatus "$id" -b >/dev/null
+  local try
+  for try in 1 2 3; do
+    id=$(xcrun simctl create "shot-$2-$try" "$type" "$RUNTIME")
+    echo "boot $2 (محاولة $try)"
+    if lim 120 xcrun simctl boot "$id" && lim 600 xcrun simctl bootstatus "$id" -b >/dev/null; then break; fi
+    echo "المحاكي علق، نعيد"
+    lim 60 xcrun simctl shutdown "$id" || true
+    lim 60 xcrun simctl delete "$id" || true
+    [ "$try" = 3 ] && { echo "المحاكي ما اشتغل"; exit 1; }
+  done
   xcrun simctl status_bar "$id" override --time "9:41" --dataNetwork wifi --wifiBars 3 --cellularBars 4 --batteryState charged --batteryLevel 100
   xcrun simctl install "$id" "$APP"
   mkdir -p "shots/$2"
@@ -36,10 +46,10 @@ shoot() {   # $1 = اسم الجهاز، $2 = مجلد
     xcrun simctl terminate "$id" "$BUNDLE" 2>/dev/null || true
     xcrun simctl launch "$id" "$BUNDLE" -shot "$scene" >/dev/null
     sleep 25   # وقت تحميل المكتبة والصور
-    xcrun simctl io "$id" screenshot "shots/$2/$n-$scene.png"
+    lim 60 xcrun simctl io "$id" screenshot "shots/$2/$n-$scene.png"
     n=$((n + 1))
   done
-  xcrun simctl shutdown "$id"
+  lim 120 xcrun simctl shutdown "$id" || true
 }
 
 shoot "iPhone 16 Pro Max" iphone-6.9
