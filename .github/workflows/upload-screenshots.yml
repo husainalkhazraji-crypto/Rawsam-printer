@@ -1,0 +1,19 @@
+name: Upload screenshots to App Store
+# يشتغل يدوياً: يرفع صور فرع screenshots لصفحة التطبيق بـ App Store Connect
+on:
+  workflow_dispatch:
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/checkout@v5
+        with:
+          ref: screenshots
+          path: shots
+      - run: pip install -q pyjwt cryptography pillow
+      - run: python3 ci/upload_screenshots.py shots
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
