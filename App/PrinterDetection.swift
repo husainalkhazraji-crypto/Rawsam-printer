@@ -26,7 +26,7 @@ enum PrinterDetection {
 
     enum Source: String {
         case name = "من اسم الطابعة"
-        case reply = "من جواب الطابعة"
+        case reply = "من رد الطابعة"
         case fallback = "تخمين (طابعة غير معروفة)"
     }
 }

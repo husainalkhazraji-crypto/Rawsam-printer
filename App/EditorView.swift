@@ -65,7 +65,7 @@ struct EditorView: View {
             ToolbarItem(placement: .topBarTrailing) {
                 Button(action: printNow) {
                     if rendering { ProgressView() } else {
-                        Label("اطبع", systemImage: "printer.fill")
+                        Label("طباعة", systemImage: "printer.fill")
                             .labelStyle(.titleAndIcon)
                             .font(.subheadline.bold())
                             .foregroundStyle(.white)
@@ -97,7 +97,9 @@ struct EditorView: View {
         }
         .onChange(of: density) { _, new in if new == .thick { heatWarning = true } }
         .onChange(of: model.selectedID) { _, _ in
-            if panel == .edit && (model.selected == nil || model.selected?.text != nil) { panel = nil }
+            // الضغط على كتابة يفتح الخطوط مباشرة
+            if model.selected?.text != nil { withAnimation(.snappy) { panel = .edit } }
+            else if panel == .edit && model.selected == nil { panel = nil }
         }
         .onChange(of: addPick) { _, item in
             guard let item else { return }
@@ -143,8 +145,7 @@ struct EditorView: View {
 
     private func enabled(_ tool: Tool) -> Bool {
         guard tool.needsSelection else { return true }
-        guard let layer = model.selected else { return false }
-        return tool != .edit || layer.text == nil
+        return model.selected != nil
     }
 
     private func toolLabel(_ tool: Tool) -> some View {
@@ -173,7 +174,8 @@ struct EditorView: View {
     private func panelView(_ tool: Tool) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             switch tool {
-            case .edit: editPanel
+            case .edit:
+                if model.selected?.text != nil { fontPanel } else { editPanel }
             case .heat: heatPanel
             default: EmptyView()
             }
@@ -214,14 +216,14 @@ struct EditorView: View {
         if model.aiWorking {
             HStack(spacing: 8) {
                 ProgressView()
-                Text("الـ AI يرسم…").font(.caption).foregroundStyle(.secondary)
+                Text("جاري الرسم بالذكاء الاصطناعي…").font(.caption).foregroundStyle(.secondary)
             }
         }
         if model.selected?.style.mode == .ai && !model.aiWorking && model.aiError == nil {
-            Label("رسمها الـ AI", systemImage: "checkmark.seal.fill").font(.caption).foregroundStyle(Color.ok)
+            Label("تم الرسم بالذكاء الاصطناعي", systemImage: "checkmark.seal.fill").font(.caption).foregroundStyle(Color.ok)
         }
         if let error = model.aiError {
-            Text("ما گدر الـ AI يرسم: \(error)").font(.caption).foregroundStyle(Color.brand)
+            Text("تعذر الرسم بالذكاء الاصطناعي: \(error)").font(.caption).foregroundStyle(Color.brand)
         }
         if let mode = model.selected?.style.mode, mode != .original {
             let locked = mode == .ai && !styleBinding.wrappedValue.custom
@@ -232,18 +234,54 @@ struct EditorView: View {
             }
             Group {
                 slider("التفاصيل", styleBinding.detail)
-                slider("الغمقان", styleBinding.darkness)
+                slider("الغمق", styleBinding.darkness)
                 slider("السُمك", styleBinding.thickness)
                 slider("تظليل", styleBinding.shading)
             }
             .disabled(locked)
             .opacity(locked ? 0.4 : 1)
-            Button("رجّع الإعدادات الأفضل") {
+            Button("استعادة الإعدادات المثالية") {
                 model.update { $0.style = $0.style.mode == .ai ? .aiStencil : .pencil }
             }
             .buttonStyle(.bordered)
             .font(.subheadline)
             .disabled(locked)
+        }
+    }
+
+    @ViewBuilder
+    private var fontPanel: some View {
+        HStack {
+            Text("نوع الخط").font(.subheadline.bold())
+            Spacer()
+            Button { textSheet = true } label: { Label("تعديل النص", systemImage: "pencil") }
+                .font(.subheadline)
+        }
+        fontRow(TextFont.all.filter(\.arabic), sample: "روسم")
+        fontRow(TextFont.all.filter { !$0.arabic }, sample: "Rawsam")
+    }
+
+    private func fontRow(_ fonts: [TextFont], sample: String) -> some View {
+        HStack(spacing: 8) {
+            ForEach(fonts) { font in
+                let on = model.selected?.font == font.id
+                Button { model.setFont(font.id) } label: {
+                    VStack(spacing: 2) {
+                        Text(sample)
+                            .font(Font(font.uiFont(size: 22) as CTFont))
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.5)
+                            .frame(height: 34)
+                        Text(font.title).font(.caption2).foregroundStyle(.secondary)
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 6)
+                    .background(RoundedRectangle(cornerRadius: 10).fill(on ? Color.brand.opacity(0.12) : Color(.secondarySystemBackground)))
+                    .overlay(RoundedRectangle(cornerRadius: 10).stroke(on ? Color.brand : .clear, lineWidth: 1.5))
+                    .foregroundStyle(Color.primary)
+                }
+                .buttonStyle(.plain)
+            }
         }
     }
 
@@ -263,7 +301,7 @@ struct EditorView: View {
         }
         .pickerStyle(.segmented)
         .disabled(mode == .escpos)
-        Text(density == .thick ? darkHeatWarning : "إذا طلعت الخطوط باهتة زيد الحرارة، وإذا انتشرت قللها.")
+        Text(density == .thick ? darkHeatWarning : "إذا ظهرت الخطوط باهتة فارفع الحرارة، وإذا انتشرت فاخفضها.")
             .font(.caption)
             .foregroundStyle(density == .thick ? Color.brand : Color.secondary)
     }
@@ -272,7 +310,7 @@ struct EditorView: View {
 
     private var printingCard: some View {
         VStack(spacing: 14) {
-            Text("أطبع…").font(.headline)
+            Text("جاري الطباعة…").font(.headline)
             ProgressView(value: printer.progress ?? 0).tint(.brand)
             Button("إيقاف", role: .destructive) { printer.cancelPrint() }
                 .buttonStyle(.bordered)

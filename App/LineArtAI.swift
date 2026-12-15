@@ -23,7 +23,7 @@ enum LineArtAI {
     private static func model(_ units: MLComputeUnits) throws -> MLModel {
         lock.lock(); defer { lock.unlock() }
         if let cached = models[units] { return cached }
-        guard let url else { throw AIError(message: "النموذج مو موجود بالتطبيق") }
+        guard let url else { throw AIError(message: "نموذج الذكاء الاصطناعي غير موجود في التطبيق") }
         let config = MLModelConfiguration()
         config.computeUnits = units
         let loaded = try MLModel(contentsOf: url, configuration: config)
@@ -40,14 +40,14 @@ enum LineArtAI {
         guard let ctx = CGContext(data: nil, width: side, height: side, bitsPerComponent: 8, bytesPerRow: 0,
                                   space: CGColorSpaceCreateDeviceRGB(),
                                   bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue) else {
-            return .failure(AIError(message: "ما گدرت أجهز الصورة"))
+            return .failure(AIError(message: "تعذر تجهيز الصورة"))
         }
         ctx.setFillColor(red: 1, green: 1, blue: 1, alpha: 1)
         ctx.fill(CGRect(x: 0, y: 0, width: side, height: side))
         ctx.interpolationQuality = .high
         // أصل CGContext من تحت.
         ctx.draw(image, in: CGRect(x: x, y: side - y - h, width: w, height: h))
-        guard let square = ctx.makeImage() else { return .failure(AIError(message: "ما گدرت أجهز الصورة")) }
+        guard let square = ctx.makeImage() else { return .failure(AIError(message: "تعذر تجهيز الصورة")) }
 
         var lastError: Error = AIError(message: "خطأ غير معروف")
         // نجرب كل المعالجات، وإذا فشل نرجع للمعالج العادي.
@@ -59,12 +59,12 @@ enum LineArtAI {
                 let provider = try MLDictionaryFeatureProvider(dictionary: ["image": input])
                 let output = try model.prediction(from: provider)
                 guard let buffer = output.featureValue(for: "lines")?.imageBufferValue else {
-                    throw AIError(message: "النموذج ما رجّع صورة")
+                    throw AIError(message: "لم يُرجع النموذج أي صورة")
                 }
                 let result = CIImage(cvPixelBuffer: buffer)
                 let crop = CGRect(x: x, y: side - y - h, width: w, height: h)
                 guard let lines = context.createCGImage(result.cropped(to: crop), from: crop) else {
-                    throw AIError(message: "ما گدرت أقرا نتيجة النموذج")
+                    throw AIError(message: "تعذرت قراءة نتيجة النموذج")
                 }
                 return .success(lines)
             } catch {

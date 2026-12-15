@@ -103,10 +103,10 @@ export default {
       const device = String(body.device || '').slice(0, 64);
       if (!text) return fail('اكتب الرسالة');
       if ([...text].length > MAX_TEXT) return fail(`الرسالة أطول من ${MAX_TEXT} حرف`);
-      if ([...contact].length > MAX_CONTACT) return fail('الرقم أو الحساب طويل');
+      if ([...contact].length > MAX_CONTACT) return fail('الرقم أو الحساب طويل جداً');
       if (!device) return fail('رسالة غير صالحة');
       const day = today();
-      if (await env.DATA.get(`rl:dev:${device}:${day}`)) return fail('تگدر ترسل رسالة وحدة باليوم. جرّب باچر', 429);
+      if (await env.DATA.get(`rl:dev:${device}:${day}`)) return fail('يمكنك إرسال رسالة واحدة في اليوم. حاول غداً', 429);
       if (!(await limit(env, `rl:ip:${ip}:${day}`, 5, DAY))) return fail('وصلت الحد اليومي', 429);
       await env.DATA.put(`rl:dev:${device}:${day}`, '1', { expirationTtl: DAY });
       const id = `${Date.now()}-${hex(crypto.getRandomValues(new Uint8Array(4)))}`;
@@ -116,24 +116,24 @@ export default {
     }
 
     if (method === 'POST' && path === '/admin/login') {
-      if (!(await limit(env, `rl:login:${ip}`, 10, 900))) return fail('محاولات كثيرة، انتظر ربع ساعة', 429);
+      if (!(await limit(env, `rl:login:${ip}`, 10, 900))) return fail('محاولات كثيرة، انتظر ربع ساعة ثم حاول مجدداً', 429);
       let body;
       try { body = await request.json(); } catch { return fail('طلب غير صالح'); }
       const rec = await adminRecord(env);
-      if (!rec.passwordHash || (await sha256(String(body.password || ''))) !== rec.passwordHash) return fail('كلمة السر غلط', 401);
+      if (!rec.passwordHash || (await sha256(String(body.password || ''))) !== rec.passwordHash) return fail('كلمة السر غير صحيحة', 401);
       const expiry = String(Math.floor(Date.now() / 1000) + 30 * DAY);
       return json({ token: `${expiry}.${await hmac(rec.sessionKey + rec.passwordHash, expiry)}` });
     }
 
     // ===== المدير =====
     if (path.startsWith('/admin/')) {
-      if (!(await isAdmin(request, env))) return fail('لازم تدخل كمدير', 401);
+      if (!(await isAdmin(request, env))) return fail('يجب تسجيل الدخول كمدير', 401);
 
       if (method === 'PUT' && path.startsWith('/admin/files/')) {
         const name = decodeURIComponent(path.slice(13));
         if (!/^[a-zA-Z0-9._-]{1,80}$/.test(name)) return fail('اسم ملف غير صالح');
         const data = await request.arrayBuffer();
-        if (data.byteLength > 5 * 1024 * 1024) return fail('الصورة كبيرة (أكثر من 5 ميگا)');
+        if (data.byteLength > 5 * 1024 * 1024) return fail('حجم الصورة كبير (أكثر من 5 ميغابايت)');
         await env.DATA.put('file:' + name, data, { metadata: { type: request.headers.get('content-type') || 'image/jpeg' } });
         return json({ ok: true });
       }
@@ -159,7 +159,7 @@ export default {
         let body;
         try { body = await request.json(); } catch { return fail('طلب غير صالح'); }
         const password = String(body.password || '');
-        if (password.length < 6) return fail('كلمة السر لازم 6 أحرف أو أكثر');
+        if (password.length < 6) return fail('يجب أن تكون كلمة السر 6 أحرف أو أكثر');
         const rec = await adminRecord(env);
         rec.passwordHash = await sha256(password);
         await env.DATA.put('admin', JSON.stringify(rec));

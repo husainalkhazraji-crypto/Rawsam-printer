@@ -5,6 +5,7 @@ struct Layer: Identifiable {
     var id = UUID()
     var source: UIImage
     var text: String?
+    var font = TextFont.standard
     var center: CGPoint
     var widthMM: CGFloat
     var rotation: Double = 0
@@ -87,9 +88,20 @@ final class EditorModel: ObservableObject {
         update {
             let oldHeight = $0.heightMM
             $0.text = text
-            $0.source = TextRenderer.image(text)
+            $0.source = TextRenderer.image(text, font: $0.font)
             $0.version += 1
             $0.widthMM = oldHeight / max($0.aspect, 0.01)   // نحافظ على حجم الحروف
+        }
+    }
+
+    func setFont(_ font: String) {
+        update {
+            guard let text = $0.text, $0.font != font else { return }
+            let oldHeight = $0.heightMM
+            $0.font = font
+            $0.source = TextRenderer.image(text, font: font)
+            $0.version += 1
+            $0.widthMM = min(200, oldHeight / max($0.aspect, 0.01))
         }
     }
 
@@ -164,7 +176,9 @@ final class EditorModel: ObservableObject {
                 }
             }
             let aiMap = ai
+            let isText = layer.text != nil
             let result = await Task.detached(priority: .userInitiated) {
+                isText ? Filters.textMask(cg, width: key.px, height: height) :
                 Filters.process(cg, ai: aiMap, crop: key.crop, style: key.style, width: key.px, height: height)
             }.value
             if Task.isCancelled { return }

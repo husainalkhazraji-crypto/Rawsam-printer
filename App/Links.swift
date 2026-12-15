@@ -45,16 +45,15 @@ struct SocialRow: View {
     private struct Item: Identifiable {
         let title: String
         let icon: String
-        let color: Color
         let url: URL?
         var id: String { title }
     }
 
     private var items: [Item] {
-        [Item(title: "إنستغرام", icon: "camera.fill", color: Color(red: 0.84, green: 0.16, blue: 0.48), url: Links.url(social.instagram, kind: .instagram)),
-         Item(title: "فيسبوك", icon: "f.cursive", color: Color(red: 0.09, green: 0.47, blue: 0.95), url: Links.url(social.facebook, kind: .facebook)),
-         Item(title: "تيك توك", icon: "music.note", color: .black, url: Links.url(social.tiktok, kind: .tiktok)),
-         Item(title: "واتساب", icon: "phone.fill", color: Color(red: 0.15, green: 0.73, blue: 0.36), url: Links.url(social.whatsapp, kind: .whatsapp))]
+        [Item(title: "إنستغرام", icon: "Social_instagram", url: Links.url(social.instagram, kind: .instagram)),
+         Item(title: "فيسبوك", icon: "Social_facebook", url: Links.url(social.facebook, kind: .facebook)),
+         Item(title: "تيك توك", icon: "Social_tiktok", url: Links.url(social.tiktok, kind: .tiktok)),
+         Item(title: "واتساب", icon: "Social_whatsapp", url: Links.url(social.whatsapp, kind: .whatsapp))]
     }
 
     var body: some View {
@@ -64,11 +63,10 @@ struct SocialRow: View {
                     if let url = item.url { openURL(url) }
                 } label: {
                     VStack(spacing: 6) {
-                        Image(systemName: item.icon)
-                            .font(.system(size: 20, weight: .bold))
-                            .foregroundStyle(.white)
+                        Image(item.icon)
+                            .resizable()
+                            .scaledToFit()
                             .frame(width: 48, height: 48)
-                            .background(Circle().fill(item.color))
                         Text(item.title).font(.caption).foregroundStyle(.primary)
                     }
                     .frame(maxWidth: .infinity)

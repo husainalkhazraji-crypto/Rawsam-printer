@@ -20,7 +20,7 @@ struct SettingsView: View {
             SuggestionSection()
 
             if let social = cloud.config?.social, !SocialRow(social: social).isEmpty {
-                Section("تواصل ويّانا") {
+                Section("تواصل معنا") {
                     SocialRow(social: social)
                 }
             }
@@ -193,7 +193,7 @@ struct AdminView: View {
             } header: {
                 Text("الأقسام")
             } footer: {
-                Text("اضغط على القسم حتى تغيّر اسمه وصوره. اسحب لليسار للحذف، و«تعديل» للترتيب.")
+                Text("اضغط على القسم لتغيير اسمه وصوره. اسحب لليسار للحذف، واستخدم «تعديل» للترتيب.")
             }
 
             AdminBannerSection(title: "بانر الصفحة الرئيسية", draft: draft, items: \.banners, maxSide: 1600, wide: true)
@@ -203,7 +203,7 @@ struct AdminView: View {
                 TextField("رابط شريط منتجاتنا", text: $draft.config.productsLinkText)
                     .keyboardType(.URL).textInputAutocapitalization(.never).autocorrectionDisabled()
             } footer: {
-                Text("رابط واحد يفتح لما أحد يضغط على شريط منتجاتنا.")
+                Text("رابط واحد يُفتح عند الضغط على شريط منتجاتنا.")
             }
             Section("روابط التواصل") {
                 socialField("إنستغرام (اسم الحساب أو رابط)", \.instagram)
@@ -222,19 +222,19 @@ struct AdminView: View {
                 }
                 if let name = printer.connectedName {
                     LabeledContent("الطابعة المتصلة", value: name)
-                    LabeledContent("تعرّف عليها", value: "\(printer.autoMode.title) · \(printer.detectionSource.rawValue)")
+                    LabeledContent("تم التعرف عليها", value: "\(printer.autoMode.title) · \(printer.detectionSource.rawValue)")
                     if let reply = printer.reportedModel {
-                        LabeledContent("جواب الطابعة", value: reply)
+                        LabeledContent("رد الطابعة", value: reply)
                     }
                 }
-                Button(copied ? "انتسخ ✓" : "انسخ تقرير فحص الطابعة") {
+                Button(copied ? "تم النسخ ✓" : "انسخ تقرير فحص الطابعة") {
                     UIPasteboard.general.string = printer.report()
                     copied = true
                 }
             } header: {
                 Text("الطابعة (متقدم)")
             } footer: {
-                Text("خليها «تلقائي». غيّرها بس إذا طابعة ما طبعت، ودزلنا اسمها وتقرير الفحص حتى نضيفها للتعرّف التلقائي.")
+                Text("يُفضّل إبقاؤها «تلقائي». غيّرها فقط إذا لم تطبع الطابعة، وأرسل لنا اسمها وتقرير الفحص لنضيفها إلى التعرّف التلقائي.")
             }
 
             Section("كلمة سر المدير") {
@@ -294,7 +294,7 @@ struct AdminView: View {
 
     private func upload() {
         let config = draft.config, files = draft.newFiles
-        status = "أبدي الرفع…"
+        status = "جاري الرفع…"
         Task {
             do {
                 let saved = try await Server.publish(config: config, newFiles: files) { text in
@@ -302,7 +302,7 @@ struct AdminView: View {
                 }
                 cloud.apply(saved)
                 draft.reset(to: saved)
-                message = "تم الرفع ✓ التغييرات توصل لكل المستخدمين"
+                message = "تم الرفع ✓ ستصل التغييرات إلى جميع المستخدمين"
             } catch {
                 message = error.localizedDescription
             }
@@ -509,17 +509,17 @@ struct SuggestionSection: View {
     var body: some View {
         Section {
             if lastDay == today {
-                Label("وصلتنا رسالتك، شكراً! تگدر ترسل رسالة ثانية باچر.", systemImage: "checkmark.circle.fill")
+                Label("وصلتنا رسالتك، شكراً لك! يمكنك إرسال رسالة أخرى غداً.", systemImage: "checkmark.circle.fill")
                     .foregroundStyle(Color.ok)
             } else {
-                TextField("رقمك أو حسابك حتى نرد عليك (اختياري)", text: $contact)
+                TextField("رقمك أو حسابك للرد عليك (اختياري)", text: $contact)
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
                 TextField("اكتب اقتراحك هنا…", text: $text, axis: .vertical)
                     .lineLimit(3...6)
                     .onChange(of: text) { _, new in if new.count > limit { text = String(new.prefix(limit)) } }
                 HStack {
-                    Text("\(limit - text.count) حرف باقي")
+                    Text("متبقٍ \(limit - text.count) حرف")
                         .font(.caption)
                         .foregroundStyle(text.count >= limit ? Color.brand : .secondary)
                     Spacer()
@@ -569,8 +569,8 @@ struct MessagesView: View {
             if loading && messages.isEmpty {
                 HStack { Spacer(); ProgressView(); Spacer() }
             } else if messages.isEmpty {
-                ContentUnavailableView("ما اكو رسائل", systemImage: "envelope.open",
-                                       description: Text("الرسائل تنحذف وحدها بعد أسبوع."))
+                ContentUnavailableView("لا توجد رسائل", systemImage: "envelope.open",
+                                       description: Text("تُحذف الرسائل تلقائياً بعد أسبوع."))
             }
             ForEach(messages) { message in
                 VStack(alignment: .leading, spacing: 6) {

@@ -65,7 +65,7 @@ struct HomeView: View {
             .sheet(isPresented: $showPrinters) { PrinterPicker() }
             .confirmationDialog(printer.connectedName ?? "", isPresented: $printerMenu, titleVisibility: .visible) {
                 Button("قطع الاتصال", role: .destructive) { printer.disconnect(forget: true) }
-                Button("اختيار طابعة ثانية") { showPrinters = true }
+                Button("اختيار طابعة أخرى") { showPrinters = true }
             }
             .onChange(of: pick) { _, item in
                 guard let item else { return }
@@ -142,7 +142,7 @@ struct HomeView: View {
                     tile {
                         VStack(spacing: 8) {
                             Image(systemName: "plus").font(.system(size: 44, weight: .bold))
-                            Text("صورة من تلفونك").font(.subheadline)
+                            Text("صورة من جهازك").font(.subheadline)
                         }
                         .foregroundStyle(Color.brand)
                     }
@@ -169,7 +169,7 @@ struct HomeView: View {
                 if cloud.loading { ProgressView() }
                 if let error = cloud.error {
                     Text(error).foregroundStyle(.secondary)
-                    Button("حاول مرة ثانية") { Task { await cloud.refresh() } }
+                    Button("إعادة المحاولة") { Task { await cloud.refresh() } }
                 }
             }
             .padding()
@@ -229,7 +229,7 @@ struct PrinterPill: View {
     private var title: String {
         if printer.isReady { return "متصلة" }
         if printer.isConnecting { return "جاري الاتصال…" }
-        return "ابحث عن طابعة"
+        return "البحث عن طابعة"
     }
 
     private var color: Color {
@@ -248,7 +248,7 @@ struct PrinterPicker: View {
         NavigationStack {
             List {
                 if printer.bluetoothOff {
-                    Label("شغّل البلوتوث واسمح للتطبيق بيه من الإعدادات", systemImage: "exclamationmark.triangle.fill")
+                    Label("يرجى تشغيل البلوتوث والسماح للتطبيق باستخدامه من الإعدادات", systemImage: "exclamationmark.triangle.fill")
                         .foregroundStyle(Color.brand)
                 }
                 let shown = printer.devices.filter { showAll || printer.looksLikePrinter($0) }
@@ -256,7 +256,7 @@ struct PrinterPicker: View {
                     if shown.isEmpty {
                         HStack(spacing: 12) {
                             ProgressView()
-                            Text("أدور على الطابعات… تأكد الطابعة شغالة")
+                            Text("جاري البحث عن طابعة… تأكد أن الطابعة تعمل")
                                 .foregroundStyle(.secondary)
                         }
                     }
@@ -313,7 +313,24 @@ struct BannerView: View {
                         .tag(i)
                 }
             }
-            .tabViewStyle(.page(indexDisplayMode: items.count > 1 ? .always : .never))
+            .tabViewStyle(.page(indexDisplayMode: .never))
+            .overlay(alignment: .bottom) {
+                // مؤشر الصور: شخطات عمودية صغيرة بأسفل الصورة
+                if items.count > 1 {
+                    HStack(spacing: 4) {
+                        ForEach(items.indices, id: \.self) { i in
+                            Capsule()
+                                .fill(Color.white.opacity(i == index ? 1 : 0.5))
+                                .frame(width: 2.5, height: i == index ? 10 : 7)
+                                .shadow(color: .black.opacity(0.35), radius: 1)
+                        }
+                    }
+                    .frame(height: 10, alignment: .bottom)
+                    .padding(.bottom, 4)
+                    .animation(.easeInOut(duration: 0.2), value: index)
+                    .allowsHitTesting(false)
+                }
+            }
             .frame(height: square ? nil : height)
             .aspectRatio(square ? 1 : nil, contentMode: .fit)
             .clipShape(RoundedRectangle(cornerRadius: 18))

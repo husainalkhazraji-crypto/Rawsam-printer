@@ -137,7 +137,7 @@ final class PrinterManager: NSObject, ObservableObject, CBCentralManagerDelegate
         guard isPrinting else { return }
         // قطع الاتصال أضمن طريقة لإيقاف مهمة بنصها، وبعدها نرجع نتصل.
         disconnect(forget: false)
-        lastMessage = "انلغت الطباعة"
+        lastMessage = "تم إلغاء الطباعة"
         reconnectLast()
     }
 
@@ -157,7 +157,7 @@ final class PrinterManager: NSObject, ObservableObject, CBCentralManagerDelegate
         }
         if !awaitingResponse {
             progress = nil
-            lastMessage = "خلص الإرسال للطابعة"
+            lastMessage = "تم الإرسال إلى الطابعة"
             note("send complete")
         }
     }
@@ -259,7 +259,7 @@ final class PrinterManager: NSObject, ObservableObject, CBCentralManagerDelegate
             note("write error: \(error.localizedDescription)")
             progress = nil
             awaitingResponse = false
-            lastMessage = "خطأ بالإرسال للطابعة"
+            lastMessage = "حدث خطأ أثناء الإرسال إلى الطابعة"
             return
         }
         awaitingResponse = false

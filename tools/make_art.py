@@ -40,3 +40,11 @@ write('Logo.imageset',
       {"images": [{"filename": "Logo.png", "idiom": "universal", "scale": "3x"}], "info": {"author": "xcode", "version": 1}},
       {'Logo.png': small})
 open(os.path.join(assets, 'Contents.json'), 'w').write(json.dumps({"info": {"author": "xcode", "version": 1}}))
+
+# أيقونات مواقع التواصل الرسمية من branding/social
+for n in ['instagram', 'facebook', 'tiktok', 'whatsapp']:
+    p = os.path.join(root, 'branding', 'social', n + '.png')
+    if os.path.exists(p):
+        write('Social_' + n + '.imageset',
+              {"images": [{"filename": n + ".png", "idiom": "universal", "scale": "3x"}], "info": {"author": "xcode", "version": 1}},
+              {n + '.png': Image.open(p).convert('RGBA')})

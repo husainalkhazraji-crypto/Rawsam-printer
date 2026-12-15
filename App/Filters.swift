@@ -58,6 +58,12 @@ enum Filters {
         }
     }
 
+    /// الكتابة: بس الحروف سوداء والباقي شفاف (بدون خلفية بيضاء).
+    static func textMask(_ source: CGImage, width: Int, height: Int) -> CGImage? {
+        guard width > 0, height > 0, let gray = grayPixels(source, width, height) else { return nil }
+        return mask(gray.map { $0 < 140 }, width, height)
+    }
+
     private static func clamp01(_ v: Double) -> Double { min(1, max(0, v)) }
 
     private static func grayPixels(_ image: CGImage, _ width: Int, _ height: Int) -> [UInt8]? {
@@ -258,22 +264,52 @@ enum Filters {
 }
 
 enum TextRenderer {
-    static func image(_ text: String) -> UIImage {
+    static func image(_ text: String, font: String = TextFont.standard) -> UIImage {
         let paragraph = NSMutableParagraphStyle()
         paragraph.alignment = .center
-        let attributes: [NSAttributedString.Key: Any] = [.font: UIFont.systemFont(ofSize: 160, weight: .bold),
+        let attributes: [NSAttributedString.Key: Any] = [.font: TextFont.find(font).uiFont(size: 160),
                                                          .foregroundColor: UIColor.black,
                                                          .paragraphStyle: paragraph]
         let string = NSAttributedString(string: text.isEmpty ? " " : text, attributes: attributes)
         let bounds = string.boundingRect(with: CGSize(width: 4000, height: 4000),
                                          options: [.usesLineFragmentOrigin, .usesFontLeading], context: nil).integral
-        let size = CGSize(width: max(bounds.width, 20) + 24, height: max(bounds.height, 20) + 24)
+        let pad: CGFloat = 48   // الخطوط المزخرفة تطلع ذيولها برة الحدود
+        let size = CGSize(width: max(bounds.width, 20) + pad * 2, height: max(bounds.height, 20) + pad * 2)
         let format = UIGraphicsImageRendererFormat()
         format.scale = 1
         format.opaque = false
         return UIGraphicsImageRenderer(size: size, format: format).image { _ in
-            string.draw(with: CGRect(x: 12, y: 12, width: size.width - 24, height: size.height - 24),
+            string.draw(with: CGRect(x: pad, y: pad, width: size.width - pad * 2, height: size.height - pad * 2),
                         options: [.usesLineFragmentOrigin, .usesFontLeading], context: nil)
+        }.trimmedToInk(margin: 10)
+    }
+}
+
+extension UIImage {
+    /// يقص الفراغ الشفاف حول الكتابة.
+    func trimmedToInk(margin: Int) -> UIImage {
+        guard let cg = cgImage else { return self }
+        let w = cg.width, h = cg.height
+        var alpha = [UInt8](repeating: 0, count: w * h)
+        let ok = alpha.withUnsafeMutableBytes { buf -> Bool in
+            guard let ctx = CGContext(data: buf.baseAddress, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w,
+                                      space: nil, bitmapInfo: CGImageAlphaInfo.alphaOnly.rawValue) else { return false }
+            ctx.draw(cg, in: CGRect(x: 0, y: 0, width: w, height: h))
+            return true
         }
+        guard ok else { return self }
+        var minX = w, minY = h, maxX = -1, maxY = -1
+        for y in 0..<h {
+            for x in 0..<w where alpha[y * w + x] > 20 {
+                if x < minX { minX = x }; if x > maxX { maxX = x }
+                if y < minY { minY = y }; if y > maxY { maxY = y }
+            }
+        }
+        guard maxX >= minX, maxY >= minY else { return self }
+        let rect = CGRect(x: max(0, minX - margin), y: max(0, minY - margin),
+                          width: min(w, maxX + margin + 1) - max(0, minX - margin),
+                          height: min(h, maxY + margin + 1) - max(0, minY - margin))
+        guard let out = cg.cropping(to: rect) else { return self }
+        return UIImage(cgImage: out, scale: 1, orientation: .up)
     }
 }

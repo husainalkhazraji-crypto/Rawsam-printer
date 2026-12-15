@@ -114,7 +114,7 @@ enum Server {
         let data: Data
         let response: URLResponse
         do { (data, response) = try await URLSession.shared.data(for: request) } catch {
-            throw ServerError.message("ما اكو إنترنت أو الاتصال انقطع")
+            throw ServerError.message("لا يوجد اتصال بالإنترنت أو انقطع الاتصال")
         }
         let code = (response as? HTTPURLResponse)?.statusCode ?? 0
         guard (200..<300).contains(code) else {
@@ -148,10 +148,10 @@ enum Server {
         var done = 0
         for (name, data) in newFiles {
             done += 1
-            progress("أرفع الصور \(done) من \(newFiles.count)")
+            progress("جاري رفع الصور \(done) من \(newFiles.count)")
             _ = try await call("PUT", "admin/files/\(name)", body: data, contentType: "image/jpeg", admin: true)
         }
-        progress("أحفظ التغييرات…")
+        progress("جاري حفظ التغييرات…")
         var clean = config
         clean.passwordHash = nil
         let saved = try await call("PUT", "admin/config", body: try JSONEncoder().encode(clean), admin: true)
