@@ -28,6 +28,9 @@ shoot() {   # $1 = اسم الجهاز، $2 = مجلد
   xcrun simctl status_bar "$id" override --time "9:41" --dataNetwork wifi --wifiBars 3 --cellularBars 4 --batteryState charged --batteryLevel 100
   xcrun simctl install "$id" "$APP"
   mkdir -p "shots/$2"
+  # تشغيل أول للتسخين (أول فتح يكون بطيء)
+  xcrun simctl launch "$id" "$BUNDLE" >/dev/null
+  sleep 30
   n=1
   for scene in library library2 editor settings; do
     xcrun simctl terminate "$id" "$BUNDLE" 2>/dev/null || true

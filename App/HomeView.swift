@@ -140,18 +140,23 @@ struct HomeView: View {
     private func openScreenshotScene() async {
         let args = ProcessInfo.processInfo.arguments
         guard let i = args.firstIndex(of: "-shot"), i + 1 < args.count else { return }
+        // ننتظر المكتبة لحد 20 ثانية
+        for _ in 0..<40 where cloud.config?.categories.isEmpty ?? true {
+            try? await Task.sleep(for: .milliseconds(500))
+            if cloud.config == nil { await cloud.refresh() }
+        }
         let categories = cloud.config?.categories.filter { !$0.items.isEmpty } ?? []
         switch args[i + 1] {
         case "library": tab = categories.first?.id
         case "library2": tab = (categories.dropFirst().first ?? categories.first)?.id
         case "editor":
-            if let item = categories.first?.items.first { path.append(Route.editor(.remote(Cloud.file(item.file)))) }
+            if let item = (categories.dropFirst().first ?? categories.first)?.items.first { path.append(Route.editor(.remote(Cloud.file(item.file)))) }
         case "settings": path.append(Route.settings)
         default: break
         }
     }
 
-    private let columns = [GridItem(.adaptive(minimum: 150, maximum: 260), spacing: 12)]
+    private let columns = [GridItem(.adaptive(minimum: 160, maximum: 280), spacing: 12)]
 
     @ViewBuilder
     private var grid: some View {
