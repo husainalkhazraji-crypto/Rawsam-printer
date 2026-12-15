@@ -36,12 +36,12 @@ brew install xcodegen
 sed -i '' "s/MARKETING_VERSION: \"[^\"]*\"/MARKETING_VERSION: \"$APP_VERSION\"/; s/CURRENT_PROJECT_VERSION: \"[^\"]*\"/CURRENT_PROJECT_VERSION: \"$BUILD_NUMBER\"/; s/DEVELOPMENT_TEAM: \"[^\"]*\"/DEVELOPMENT_TEAM: \"$TEAM_ID\"/" project.yml
 xcodegen generate
 
-echo "== البناء والتوقيع (Archive)"
+echo "== البناء (Archive بدون توقيع، التوقيع يصير وقت الرفع بشهادة التوزيع من سيرفر أبل)"
 xcodebuild -project RawsamPrinter.xcodeproj -scheme RawsamPrinter -configuration Release \
   -destination 'generic/platform=iOS' -archivePath build/RawsamPrinter.xcarchive \
-  "${AUTH[@]}" DEVELOPMENT_TEAM="$TEAM_ID" CODE_SIGN_STYLE=Automatic archive 2>&1 \
+  DEVELOPMENT_TEAM="$TEAM_ID" CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" archive 2>&1 \
   | grep -E "error:|BUILD|ARCHIVE|Signing|Provisioning" | head -80 || true
-test -d build/RawsamPrinter.xcarchive || { echo "الـ Archive فشل"; exit 1; }
+test -f build/RawsamPrinter.xcarchive/Products/Applications/RawsamPrinter.app/RawsamPrinter || { echo "الـ Archive فشل"; exit 1; }
 
 echo "== الرفع لـ App Store Connect"
 cat > build/ExportOptions.plist <<PLIST
