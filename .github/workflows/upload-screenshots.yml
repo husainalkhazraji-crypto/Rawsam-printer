@@ -2,6 +2,11 @@ name: Upload screenshots to App Store
 # يشتغل يدوياً: يرفع صور فرع screenshots لصفحة التطبيق بـ App Store Connect
 on:
   workflow_dispatch:
+    inputs:
+      check:
+        description: "بس افحص حالة الصور بدون رفع"
+        type: boolean
+        default: false
 jobs:
   upload:
     runs-on: ubuntu-latest
@@ -12,7 +17,7 @@ jobs:
           ref: screenshots
           path: shots
       - run: pip install -q pyjwt cryptography pillow
-      - run: python3 ci/upload_screenshots.py shots
+      - run: python3 ci/upload_screenshots.py shots ${{ inputs.check && '--check' || '' }}
         env:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}

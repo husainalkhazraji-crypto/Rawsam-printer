@@ -8,6 +8,7 @@ BUNDLE = "com.husainalkhazraji.rawsamprinter"
 SETS = [("iphone-6.9", "APP_IPHONE_67"), ("ipad-13", "APP_IPAD_PRO_3GEN_129")]
 EDITABLE = {"PREPARE_FOR_SUBMISSION", "DEVELOPER_REJECTED", "REJECTED", "METADATA_REJECTED", "INVALID_BINARY"}
 root = sys.argv[1] if len(sys.argv) > 1 else "shots"
+CHECK = "--check" in sys.argv
 
 kid = os.environ["ASC_KEY_ID"].strip()
 iss = os.environ["ASC_ISSUER_ID"].strip()
@@ -43,6 +44,12 @@ for loc in locs:
     print("== اللغة:", loc["attributes"]["locale"])
     existing = {s["attributes"]["screenshotDisplayType"]: s["id"]
                 for s in api("GET", f"/v1/appStoreVersionLocalizations/{loc['id']}/appScreenshotSets")["data"]}
+    if CHECK:
+        for dtype, sid in existing.items():
+            for shot in api("GET", f"/v1/appScreenshotSets/{sid}/appScreenshots")["data"]:
+                st = shot["attributes"].get("assetDeliveryState") or {}
+                print(" ", dtype, shot["attributes"]["fileName"], st.get("state"), st.get("errors") or "")
+        continue
     for folder, dtype in SETS:
         files = sorted(glob.glob(os.path.join(root, folder, "*.png")))
         if not files:
