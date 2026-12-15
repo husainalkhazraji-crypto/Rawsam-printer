@@ -2,7 +2,7 @@
 # كل خطوات البناء هنا، حتى ملف الـ workflow يبقى ثابت.
 set -euo pipefail
 
-VERSION="0.2.${RUN_NUMBER:-0}"
+VERSION="1.0.${RUN_NUMBER:-0}"
 IPA="RawsamPrinter-v$VERSION.ipa"
 
 echo "== اختبارات أوامر الطابعة"
@@ -16,7 +16,7 @@ python3 -m venv /tmp/art
 
 echo "== مشروع Xcode"
 brew install xcodegen
-sed -i '' "s/MARKETING_VERSION: \"0.2.0\"/MARKETING_VERSION: \"$VERSION\"/; s/CURRENT_PROJECT_VERSION: \"1\"/CURRENT_PROJECT_VERSION: \"${RUN_NUMBER:-1}\"/" project.yml
+sed -i '' "s/MARKETING_VERSION: \"1.0.0\"/MARKETING_VERSION: \"$VERSION\"/; s/CURRENT_PROJECT_VERSION: \"1\"/CURRENT_PROJECT_VERSION: \"${RUN_NUMBER:-1}\"/" project.yml
 xcodegen generate
 
 echo "== البناء بدون توقيع"
@@ -38,6 +38,6 @@ ls -la "$IPA"
 
 if [ -n "${GH_TOKEN:-}" ]; then
   echo "== نشر الإصدار"
-  gh release create "v$VERSION" "$IPA" --title "Rawsam printer $VERSION" \
+  gh release create "v$VERSION" "$IPA" --title "Rawsam Printer $VERSION" \
     --notes "ملف آيفون غير موقّع. وقّعه وثبّته بحساب المطور."
 fi

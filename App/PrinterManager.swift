@@ -163,7 +163,7 @@ final class PrinterManager: NSObject, ObservableObject, CBCentralManagerDelegate
     }
 
     func report() -> String {
-        var lines = ["Rawsam printer diagnostic", "device: \(connectedName ?? "-")"]
+        var lines = ["Rawsam Printer diagnostic", "device: \(connectedName ?? "-")"]
         for service in current?.services ?? [] {
             lines.append("service \(service.uuid.uuidString)")
             for c in service.characteristics ?? [] {
