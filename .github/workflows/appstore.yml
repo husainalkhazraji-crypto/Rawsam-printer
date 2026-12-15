@@ -9,7 +9,7 @@ on:
         default: "1.0"
 jobs:
   upload:
-    runs-on: macos-15
+    runs-on: macos-15-intel
     steps:
       - uses: actions/checkout@v5
       - run: bash ci/appstore.sh
