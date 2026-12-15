@@ -26,6 +26,13 @@ chmod 600 "$KEY_PATH"
 openssl pkey -in "$KEY_PATH" -noout || { echo "ملف المفتاح مو صحيح، راجع السر ASC_PRIVATE_KEY"; exit 1; }
 AUTH=(-allowProvisioningUpdates -authenticationKeyPath "$KEY_PATH" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID")
 
+echo "== اختيار Xcode (أبل تطلب iOS 26 SDK أو أحدث)"
+ls -d /Applications/Xcode*.app || true
+XC=$(ls -d /Applications/Xcode_2[6-9]*.app 2>/dev/null | grep -v -i beta | sort -V | tail -1 || true)
+if [ -z "$XC" ]; then echo "ماكو Xcode 26 على هذا الجهاز"; exit 1; fi
+sudo xcode-select -s "$XC/Contents/Developer"
+xcodebuild -version
+
 echo "== الأيقونة واللوكو"
 python3 -m venv /tmp/art
 /tmp/art/bin/pip install -q pillow
