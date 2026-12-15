@@ -31,7 +31,7 @@ python3 -m venv /tmp/art
 /tmp/art/bin/pip install -q pillow
 /tmp/art/bin/python tools/make_art.py
 
-echo "== مشروع Xcode (الإصدار $APP_VERSION، البناء $BUILD_NUMBER)"
+echo "== مشروع Xcode (الإصدار ${APP_VERSION}، البناء ${BUILD_NUMBER})"
 brew install xcodegen
 sed -i '' "s/MARKETING_VERSION: \"[^\"]*\"/MARKETING_VERSION: \"$APP_VERSION\"/; s/CURRENT_PROJECT_VERSION: \"[^\"]*\"/CURRENT_PROJECT_VERSION: \"$BUILD_NUMBER\"/; s/DEVELOPMENT_TEAM: \"[^\"]*\"/DEVELOPMENT_TEAM: \"$TEAM_ID\"/" project.yml
 xcodegen generate
