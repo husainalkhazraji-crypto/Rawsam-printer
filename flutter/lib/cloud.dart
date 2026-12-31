@@ -117,7 +117,10 @@ class FileCache {
       if (await f.exists()) {
         bytes = await f.readAsBytes();
       } else {
-        final r = await http.get(Cloud.file(name));
+        final t = DateTime.now();
+        if (shotScene != null) print('get $name');
+        final r = await http.get(Cloud.file(name)).timeout(const Duration(seconds: 60));
+        if (shotScene != null) print('got $name ${r.statusCode} ${r.bodyBytes.length} ${DateTime.now().difference(t).inMilliseconds}ms');
         if (r.statusCode != 200) return null;
         bytes = r.bodyBytes;
         await f.writeAsBytes(bytes);
@@ -125,7 +128,8 @@ class FileCache {
       if (_memory.length > 80) _memory.remove(_memory.keys.first);
       _memory[name] = bytes;
       return bytes;
-    } catch (_) {
+    } catch (e) {
+      if (shotScene != null) print('fail $name $e');
       return null;
     }
   }

@@ -30,7 +30,7 @@ jobs:
           for size in "1280x820" "412x892"; do
             W=${size%x*}; H=${size#*x}
             for scene in library editor settings; do
-              xvfb-run -a -s "-screen 0 1400x1000x24" bash -c "WIN_W=$W WIN_H=$H $APP --shot=$scene > shots/$size-$scene.log 2>&1 & sleep 30; import -window root -crop ${W}x${H}+0+0 shots/$size-$scene.png; kill %1" || true
+              xvfb-run -a -s "-screen 0 1400x1000x24" bash -c "WIN_W=$W WIN_H=$H $APP --shot=$scene > shots/$size-$scene.log 2>&1 & sleep 50; import -window root -crop ${W}x${H}+0+0 shots/$size-$scene.png; kill %1" || true
             done
           done
           ls -la shots

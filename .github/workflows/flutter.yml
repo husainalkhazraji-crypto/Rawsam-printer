@@ -32,10 +32,11 @@ jobs:
       - name: Build APK and AAB
         working-directory: flutter
         run: |
-          flutter build apk --release --build-name=$VERSION --build-number=${{ github.run_number }} --dart-define=APP_VERSION=$VERSION
+          flutter build apk --release --split-per-abi --target-platform android-arm,android-arm64 --build-name=$VERSION --build-number=${{ github.run_number }} --dart-define=APP_VERSION=$VERSION
           flutter build appbundle --release --build-name=$VERSION --build-number=${{ github.run_number }} --dart-define=APP_VERSION=$VERSION
           mkdir -p dist
-          cp build/app/outputs/flutter-apk/app-release.apk dist/RawsamPrinter-$VERSION.apk
+          cp build/app/outputs/flutter-apk/app-arm64-v8a-release.apk dist/RawsamPrinter-$VERSION.apk
+          cp build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk dist/RawsamPrinter-$VERSION-old-phones.apk
           cp build/app/outputs/bundle/release/app-release.aab dist/RawsamPrinter-$VERSION.aab
       - uses: actions/upload-artifact@v4
         with:
