@@ -2,6 +2,7 @@ name: Build iPhone app
 on:
   push:
     branches: [main]
+    paths-ignore: ['flutter/**', '.github/workflows/flutter.yml', '.github/workflows/onnx.yml', 'tools/convert_onnx.py', 'worker/**']
   workflow_dispatch:
 permissions:
   contents: write
