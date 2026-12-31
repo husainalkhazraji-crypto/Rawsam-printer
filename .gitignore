@@ -5,3 +5,11 @@ Payload/
 .DS_Store
 App/Assets.xcassets/
 worker/wrangler.toml
+flutter/assets/fonts/
+flutter/assets/images/
+flutter/android/
+flutter/windows/
+flutter/.dart_tool/
+flutter/dist/
+flutter/.metadata
+flutter/pubspec.lock

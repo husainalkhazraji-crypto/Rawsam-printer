@@ -1,0 +1,91 @@
+name: Build Windows and Android apps
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['flutter/**', 'tools/flutter_assets.py', '.github/workflows/flutter.yml']
+permissions:
+  contents: write
+env:
+  VERSION: 1.0.${{ github.run_number }}
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: bash flutter/ci/prepare.sh android
+      - name: Analyze
+        working-directory: flutter
+        run: flutter analyze --no-fatal-infos --no-fatal-warnings lib
+      - name: Build APK and AAB
+        working-directory: flutter
+        run: |
+          flutter build apk --release --build-name=$VERSION --build-number=${{ github.run_number }} --dart-define=APP_VERSION=$VERSION
+          flutter build appbundle --release --build-name=$VERSION --build-number=${{ github.run_number }} --dart-define=APP_VERSION=$VERSION
+          mkdir -p dist
+          cp build/app/outputs/flutter-apk/app-release.apk dist/RawsamPrinter-$VERSION.apk
+          cp build/app/outputs/bundle/release/app-release.aab dist/RawsamPrinter-$VERSION.aab
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android
+          path: flutter/dist/*
+
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - shell: bash
+        run: bash flutter/ci/prepare.sh windows
+      - name: Build
+        working-directory: flutter
+        shell: bash
+        run: flutter build windows --release --build-name=$VERSION --build-number=${{ github.run_number }} --dart-define=APP_VERSION=$VERSION
+      - name: Installer
+        working-directory: flutter
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress | Out-Null }
+          $env:APP_VERSION = "${{ env.VERSION }}"
+          & $iscc ci\installer.iss
+          Compress-Archive -Path build\windows\x64\runner\Release\* -DestinationPath dist\RawsamPrinter-Windows-${{ env.VERSION }}.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: flutter/dist/*
+
+  release:
+    needs: [android, windows]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ls -la dist
+          gh release create "apps-v$VERSION" dist/* -R ${{ github.repository }} --target ${{ github.sha }} \
+            --title "Rawsam Printer $VERSION (Windows + Android)" \
+            --notes "Windows: RawsamPrinter-Setup-$VERSION.exe — Android: RawsamPrinter-$VERSION.apk — Google Play: RawsamPrinter-$VERSION.aab"
