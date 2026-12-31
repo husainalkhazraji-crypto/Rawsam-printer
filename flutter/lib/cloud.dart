@@ -105,7 +105,10 @@ class FileCache {
   static Future<Uint8List?> get(String name) {
     final m = _memory[name];
     if (m != null) return Future.value(m);
-    return _pending[name] ??= _load(name).whenComplete(() => _pending.remove(name));
+    // ملاحظة: الدالة لازم ما ترجع شي، وإلا المستقبل ينتظر نفسه.
+    return _pending[name] ??= _load(name).whenComplete(() {
+      _pending.remove(name);
+    });
   }
 
   static Future<Uint8List?> _load(String name) async {
