@@ -28,6 +28,18 @@ if os.path.isdir(res):
     for d, s in {'mdpi': 48, 'hdpi': 72, 'xhdpi': 96, 'xxhdpi': 144, 'xxxhdpi': 192}.items():
         p = os.path.join(res, f'mipmap-{d}'); os.makedirs(p, exist_ok=True)
         icon.resize((s, s), Image.LANCZOS).convert('RGB').save(os.path.join(p, 'ic_launcher.png'))
+        # الأيقونة المتكيفة (أندرويد 8+): الرسم داخل منطقة الأمان على خلفية سودة
+        c = round(s * 108 / 48); a = round(c * 0.66)
+        fg = Image.new('RGBA', (c, c), (0, 0, 0, 255))
+        fg.paste(icon.resize((a, a), Image.LANCZOS).convert('RGB'), ((c - a) // 2, (c - a) // 2))
+        fg.save(os.path.join(p, 'ic_launcher_foreground.png'))
+    p = os.path.join(res, 'mipmap-anydpi-v26'); os.makedirs(p, exist_ok=True)
+    open(os.path.join(p, 'ic_launcher.xml'), 'w').write(
+        '<?xml version="1.0" encoding="utf-8"?>\n'
+        '<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">\n'
+        '    <background android:drawable="@android:color/black" />\n'
+        '    <foreground android:drawable="@mipmap/ic_launcher_foreground" />\n'
+        '</adaptive-icon>\n')
 
 # أيقونة الويندوز
 ico = os.path.join(fl, 'windows', 'runner', 'resources', 'app_icon.ico')

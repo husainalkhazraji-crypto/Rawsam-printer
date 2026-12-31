@@ -2,6 +2,7 @@
 # يلتقط صور Google Play (هاتف، تابلت 7 و10 إنش) من محاكي أندرويد.
 set -uo pipefail
 PKG=com.husainalkhazraji.rawsamprinter
+ACT=$PKG/com.husainalkhazraji.rawsam_printer.MainActivity
 mkdir -p shots
 adb install -r flutter/build/app/outputs/flutter-apk/app-release.apk || exit 1
 for p in BLUETOOTH_SCAN BLUETOOTH_CONNECT; do adb shell pm grant $PKG android.permission.$p; done
@@ -15,7 +16,7 @@ shoot() {   # الاسم، المقاس، الكثافة
   mkdir -p "shots/$1"
   for scene in library1 library editor ai settings; do
     adb shell am force-stop $PKG
-    adb shell am start -W -n $PKG/.MainActivity --esal dart_entrypoint_args "--shot=$scene" >/dev/null
+    adb shell am start -W -n $ACT --esal dart_entrypoint_args "--shot=$scene" | tee -a shots/log.txt
     sleep 35
     adb exec-out screencap -p > "shots/$1/$scene.png"
   done
@@ -23,7 +24,8 @@ shoot() {   # الاسم، المقاس، الكثافة
 shoot phone 1080x1920 400
 shoot tablet7 1200x1920 320
 shoot tablet10 1600x2560 320
-adb logcat -d -t 400 | grep -iE "flutter|AndroidRuntime|onnx" > shots/log.txt || true
+adb logcat -d -t 400 | grep -iE "flutter|AndroidRuntime|onnx" >> shots/log.txt || true
 adb shell dumpsys package $PKG | grep -E "granted=true|targetSdk" >> shots/log.txt || true
+adb shell wm size reset; adb shell wm density reset; adb shell input keyevent HOME; sleep 6; adb exec-out screencap -p > shots/home.png
 ls -laR shots
 exit 0
