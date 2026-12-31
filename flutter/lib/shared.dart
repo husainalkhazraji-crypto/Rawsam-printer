@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 import 'dart:math';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
@@ -67,4 +68,12 @@ class AppError implements Exception {
   AppError(this.message);
   @override
   String toString() => message;
+}
+
+/// سجل تشخيص للصور التجريبية فقط.
+void dlog(String s) {
+  if (shotScene == null) return;
+  try {
+    File('${Directory.systemTemp.path}/rawsam.log').writeAsStringSync('${DateTime.now().toIso8601String()} $s\n', mode: FileMode.append, flush: true);
+  } catch (_) {}
 }

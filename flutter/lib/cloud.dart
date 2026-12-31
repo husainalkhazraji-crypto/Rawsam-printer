@@ -109,18 +109,20 @@ class FileCache {
   }
 
   static Future<Uint8List?> _load(String name) async {
+    dlog('load $name');
     try {
       _dir ??= await Directory('${(await getApplicationSupportDirectory()).path}/cache').create(recursive: true);
       final safe = name.replaceAll(RegExp(r'[^A-Za-z0-9._-]'), '_');
       final f = File('${_dir!.path}/$safe');
+      dlog('dir ok $name ${await f.exists()}');
       Uint8List bytes;
       if (await f.exists()) {
         bytes = await f.readAsBytes();
       } else {
         final t = DateTime.now();
-        if (shotScene != null) print('get $name');
+        dlog('get $name');
         final r = await http.get(Cloud.file(name)).timeout(const Duration(seconds: 60));
-        if (shotScene != null) print('got $name ${r.statusCode} ${r.bodyBytes.length} ${DateTime.now().difference(t).inMilliseconds}ms');
+        dlog('got $name ${r.statusCode} ${r.bodyBytes.length} ${DateTime.now().difference(t).inMilliseconds}ms');
         if (r.statusCode != 200) return null;
         bytes = r.bodyBytes;
         await f.writeAsBytes(bytes);
@@ -129,7 +131,7 @@ class FileCache {
       _memory[name] = bytes;
       return bytes;
     } catch (e) {
-      if (shotScene != null) print('fail $name $e');
+      dlog('fail $name $e');
       return null;
     }
   }
