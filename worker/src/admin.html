@@ -34,7 +34,10 @@ label.f{display:block;font-size:14px;color:var(--muted);margin:12px 0 4px}
 .tile .tools{display:flex;justify-content:space-between;padding:4px}
 .tile .tools button{border:0;background:none;color:var(--text);font-size:18px;cursor:pointer;padding:4px 8px;border-radius:8px}
 .tile .tools button.del{color:var(--brand)}
-.tile input{border-radius:0;border:0;border-top:1px solid var(--line);font-size:13px;padding:8px}
+.tile .lnk{display:block;padding:8px;border-top:1px solid var(--line)}
+.tile .lnk b{display:block;font-size:13px;margin-bottom:6px}
+.tile .lnk input{font-size:14px;padding:9px 10px;border:1.5px solid var(--brand);direction:ltr;text-align:left}
+.plink{margin-top:12px}.plink b{display:block;font-size:14px;margin-bottom:6px}
 .add{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:4px;border:2px dashed var(--line);border-radius:12px;min-height:120px;color:var(--muted);cursor:pointer;font-size:14px}
 .add span{font-size:30px;line-height:1}
 .list .item{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
@@ -67,7 +70,7 @@ input[type=range]{width:100%}
 const MAX = { library: 2000, wide: 1600, square: 1000 };
 const SECTIONS = [
   { key: 'banners', title: 'بانر الصفحة الرئيسية', hint: 'صور عريضة تتبدل أعلى الصفحة الرئيسية. لكل صورة رابط اختياري.', wide: true, max: MAX.wide },
-  { key: 'editorBanners', title: 'إعلان صفحة الطباعة', hint: 'يظهر أعلى صفحة التعديل والطباعة.', wide: true, max: MAX.wide },
+  { key: 'editorBanners', title: 'إعلان صفحة الطباعة', hint: 'يظهر أعلى صفحة التعديل والطباعة. لكل صورة رابط اختياري.', wide: true, max: MAX.wide },
   { key: 'settingsBanners', title: 'منتجاتنا (أسفل الإعدادات)', hint: 'صور مربعة تظهر ثلاثاً ثلاثاً وتتحرك وحدها.', wide: false, max: MAX.square },
 ];
 const SOCIAL = [
@@ -225,7 +228,7 @@ function imageGrid(list, { wide, max, links }) {
   const html = `<div class="grid ${wide ? 'wide' : ''}">${list.map((it, i) => `<div class="tile">
       <img src="/files/${encodeURIComponent(it.file)}" loading="lazy" alt="">
       <div class="tools"><button data-mv="${i}:-1" title="تقديم">→</button><button class="del" data-rm="${i}" title="حذف">🗑</button><button data-mv="${i}:1" title="تأخير">←</button></div>
-      ${links ? `<input type="url" placeholder="رابط عند الضغط (اختياري)" data-link="${i}" value="${esc(it.link || '')}">` : ''}
+      ${links ? `<label class="lnk"><b>🔗 رابط هذا الإعلان (اختياري)</b><input type="url" inputmode="url" autocapitalize="off" placeholder="https://..." data-link="${i}" value="${esc(it.link || '')}"></label>` : ''}
     </div>`).join('')}
     <label class="add" for="${id}"><span>+</span>إضافة صور</label></div>
     <input type="file" id="${id}" accept="image/*" multiple hidden>`;
@@ -275,8 +278,11 @@ function viewBanners(el) {
   for (const s of SECTIONS) {
     const card = document.createElement('div'); card.className = 'card';
     const g = imageGrid(draft[s.key], { wide: s.wide, max: s.max, links: s.key !== 'settingsBanners' });
-    card.innerHTML = `<h2>${s.title}</h2><p class="hint">${s.hint}</p>${g.html}`;
+    const pl = s.key === 'settingsBanners' ? `<label class="plink"><b>🔗 رابط شريط منتجاتنا (يفتح عند الضغط على أي صورة)</b><input type="url" inputmode="url" autocapitalize="off" class="pl" placeholder="https://..." style="direction:ltr;text-align:left" value="${esc(draft.productsLink || '')}"></label>` : '';
+    card.innerHTML = `<h2>${s.title}</h2><p class="hint">${s.hint}</p>${g.html}${pl}`;
     el.appendChild(card); g.bind(card);
+    const pi = card.querySelector('.pl');
+    if (pi) pi.oninput = (e) => { const v = e.target.value.trim(); if (v) draft.productsLink = v; else delete draft.productsLink; refreshBar(); };
   }
   const t = document.createElement('div'); t.className = 'card';
   t.innerHTML = `<h2>سرعة البانرات</h2><p class="hint" id="secs">تتبدل كل ${draft.bannerSeconds} ثانية</p>
