@@ -127,6 +127,7 @@ class FileCache {
         bytes = r.bodyBytes;
         await f.writeAsBytes(bytes);
       }
+      dlog('read $name ${bytes.length}');
       if (_memory.length > 80) _memory.remove(_memory.keys.first);
       _memory[name] = bytes;
       return bytes;
@@ -165,6 +166,7 @@ class _NetImageState extends State<NetImage> {
 
   Future<void> _load() async {
     final b = await FileCache.get(widget.file);
+    dlog('net ${widget.file} ${b?.length} mounted=$mounted');
     if (!mounted) return;
     setState(() {
       bytes = b;
@@ -176,7 +178,10 @@ class _NetImageState extends State<NetImage> {
   Widget build(BuildContext context) {
     if (bytes != null) {
       return Image.memory(bytes!, fit: widget.fit, gaplessPlayback: true, cacheWidth: widget.cacheWidth,
-          errorBuilder: (_, __, ___) => const Icon(Icons.image_outlined, color: Colors.black26));
+          errorBuilder: (_, e, __) {
+            dlog('img error ${widget.file} $e');
+            return const Icon(Icons.image_outlined, color: Colors.black26);
+          });
     }
     if (failed) return const Center(child: Icon(Icons.image_outlined, color: Colors.black26));
     return const Center(child: SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2)));

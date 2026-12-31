@@ -64,7 +64,9 @@ class _EditorPageState extends State<EditorPage> {
 
   Future<void> _loadFirst() async {
     final bytes = await widget.load();
+    dlog('editor bytes ${bytes?.length}');
     final img = bytes == null ? null : await SourceImage.fromBytes(bytes);
+    dlog('editor image ${img?.width}x${img?.height}');
     if (!mounted) return;
     if (img != null) {
       model.addImage(img);
