@@ -29,8 +29,8 @@ jobs:
           APP=build/linux/x64/release/bundle/rawsam_printer
           for size in "1280x820" "412x892"; do
             W=${size%x*}; H=${size#*x}
-            for scene in library editor settings; do
-              xvfb-run -a -s "-screen 0 1400x1000x24" bash -c "WIN_W=$W WIN_H=$H $APP --shot=$scene > shots/$size-$scene.log 2>&1 & sleep 50; import -window root -crop ${W}x${H}+0+0 shots/$size-$scene.png; kill %1; cp /tmp/rawsam.log shots/$size-$scene.txt; rm -f /tmp/rawsam.log" || true
+            for scene in library editor settings ai; do
+              xvfb-run -a -s "-screen 0 1400x1000x24" bash -c "WIN_W=$W WIN_H=$H $APP --shot=$scene > shots/$size-$scene.log 2>&1 & sleep 50; import -window root -crop ${W}x${H}+0+0 shots/$size-$scene.png; kill %1; cp /tmp/rawsam.log shots/$size-$scene.txt; rm -f /tmp/rawsam.log; mv /tmp/rawsam-print.png shots/$size-$scene-print.png 2>/dev/null" || true
             done
           done
           ls -la shots

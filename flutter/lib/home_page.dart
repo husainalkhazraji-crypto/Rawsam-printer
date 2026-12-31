@@ -52,6 +52,7 @@ class _HomePageState extends State<HomePage> {
       case 'library':
         setState(() => tab = second.id);
       case 'editor':
+      case 'ai':
         _openEditor(() => FileCache.get(second.items.first.file));
       case 'settings':
         Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SettingsPage()));

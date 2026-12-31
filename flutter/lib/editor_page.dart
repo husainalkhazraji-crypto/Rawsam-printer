@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
@@ -74,6 +75,31 @@ class _EditorPageState extends State<EditorPage> {
       toast(context, 'تعذر فتح الصورة');
     }
     setState(() => loading = false);
+    _shotExtras();
+  }
+
+  /// للصور التجريبية فقط: تجربة الرسم بالذكاء الاصطناعي والنص والطباعة.
+  Future<void> _shotExtras() async {
+    if (shotScene != 'ai' || model.layers.isEmpty) return;
+    model.update((l) => l.style = ImageStyle.aiStencil);
+    await model.addText('روسم Rawsam');
+    model.layers.last.center = const Offset(105, 250);
+    model.select(model.layers.first.id);
+    model.changed();
+    await Future<void>.delayed(const Duration(seconds: 2));
+    final b = await model.renderForPrint(PrintMode.mhtLegacy.widthDots);
+    if (b == null) return;
+    final rgba = Uint8List(b.width * b.height * 4);
+    for (var i = 0; i < b.width * b.height; i++) {
+      final v = b.pixels[i] == 1 ? 0 : 255;
+      rgba[i * 4] = v;
+      rgba[i * 4 + 1] = v;
+      rgba[i * 4 + 2] = v;
+      rgba[i * 4 + 3] = 255;
+    }
+    final png = encodePng(Raw(rgba, b.width, b.height));
+    File('${Directory.systemTemp.path}/rawsam-print.png').writeAsBytesSync(png);
+    dlog('print ${b.width}x${b.height} job ${PrinterProtocol.job(b, PrintMode.mhtLegacy, Density.normal).length} bytes');
   }
 
   void _onModel() {
