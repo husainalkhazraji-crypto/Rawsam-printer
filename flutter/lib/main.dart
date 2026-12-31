@@ -7,8 +7,12 @@ import 'local_library.dart';
 import 'printer_manager.dart';
 import 'shared.dart';
 
-Future<void> main() async {
+Future<void> main(List<String> args) async {
   WidgetsFlutterBinding.ensureInitialized();
+  // للصور التجريبية فقط: --shot=library|editor|settings
+  for (final a in args) {
+    if (a.startsWith('--shot=')) shotScene = a.substring(7);
+  }
   await Prefs.init();
   await cloud.load();
   local.reload();

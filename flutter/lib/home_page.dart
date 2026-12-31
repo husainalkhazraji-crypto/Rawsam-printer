@@ -35,7 +35,27 @@ class _HomePageState extends State<HomePage> {
   @override
   void initState() {
     super.initState();
-    cloud.refresh();
+    cloud.refresh().then((_) => _shot());
+  }
+
+  Future<void> _shot() async {
+    final scene = shotScene;
+    if (scene == null) return;
+    for (var i = 0; i < 40 && (cloud.config?.categories.isEmpty ?? true); i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 500));
+      if (cloud.config == null) await cloud.refresh();
+    }
+    final cats = (cloud.config?.categories ?? []).where((c) => c.items.isNotEmpty).toList();
+    if (cats.isEmpty || !mounted) return;
+    final second = cats.length > 1 ? cats[1] : cats[0];
+    switch (scene) {
+      case 'library':
+        setState(() => tab = second.id);
+      case 'editor':
+        _openEditor(() => FileCache.get(second.items.first.file));
+      case 'settings':
+        Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SettingsPage()));
+    }
   }
 
   void _openEditor(Future<Uint8List?> Function() load) {

@@ -61,3 +61,9 @@ if platform == 'windows':
         s = re.sub(r'(VALUE "CompanyName", )"[^"]*"', r'\1"Rawsam Tattoo"', s)
         return s
     edit('windows/runner/Runner.rc', rc)
+
+if platform == 'linux':
+    def app(s):
+        return re.sub(r'gtk_window_set_default_size\(window, \d+, \d+\);',
+                      'gtk_window_set_default_size(window, getenv("WIN_W") ? atoi(getenv("WIN_W")) : 1280, getenv("WIN_H") ? atoi(getenv("WIN_H")) : 820);', s)
+    edit('linux/runner/my_application.cc' if os.path.exists(os.path.join(here, 'linux/runner/my_application.cc')) else 'linux/my_application.cc', app)

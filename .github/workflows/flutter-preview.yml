@@ -1,0 +1,43 @@
+name: Windows/Android app preview screenshots
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['flutter/lib/**', '.github/workflows/flutter-preview.yml']
+permissions:
+  contents: write
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: sudo apt-get update -q && sudo apt-get install -yq clang cmake ninja-build pkg-config libgtk-3-dev xvfb imagemagick >/dev/null
+      - run: bash flutter/ci/prepare.sh linux
+      - working-directory: flutter
+        run: flutter build linux --release
+      - name: Screenshots
+        working-directory: flutter
+        run: |
+          mkdir -p shots
+          APP=build/linux/x64/release/bundle/rawsam_printer
+          for size in "1280x820" "412x892"; do
+            W=${size%x*}; H=${size#*x}
+            for scene in library editor settings; do
+              xvfb-run -a -s "-screen 0 1400x1000x24" bash -c "WIN_W=$W WIN_H=$H $APP --shot=$scene > shots/$size-$scene.log 2>&1 & sleep 30; import -window root -crop ${W}x${H}+0+0 shots/$size-$scene.png; kill %1" || true
+            done
+          done
+          ls -la shots
+      - name: Publish
+        working-directory: flutter/shots
+        run: |
+          git init -q -b flutter-preview
+          git add -A
+          git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -qm "preview"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" flutter-preview

@@ -9,6 +9,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 const brand = Color(0xFFD6122A);
 const okColor = Color(0xFF1FA352);
 const groupedBg = Color(0xFFF2F2F7);
+String? shotScene;
 const appVersion = String.fromEnvironment('APP_VERSION', defaultValue: '1.0.0');
 
 /// الإعدادات المحفوظة بالجهاز.
