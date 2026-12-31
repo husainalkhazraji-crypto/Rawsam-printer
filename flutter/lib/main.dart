@@ -13,6 +13,8 @@ Future<void> main(List<String> args) async {
   for (final a in args) {
     if (a.startsWith('--shot=')) shotScene = a.substring(7);
   }
+  const shot = String.fromEnvironment('SHOT'); // صور Google Play فقط، النسخ العادية فارغة
+  if (shot.isNotEmpty) shotScene = shot;
   await Prefs.init();
   await cloud.load();
   local.reload();

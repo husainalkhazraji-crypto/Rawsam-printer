@@ -26,7 +26,12 @@ jobs:
           cache: true
       - run: bash flutter/ci/prepare.sh android
       - working-directory: flutter
-        run: flutter build apk --release --target-platform android-x64 --dart-define=APP_VERSION=1.0
+        run: |
+          mkdir -p shots-apk
+          for scene in library1 editor ai settings; do
+            flutter build apk --release --target-platform android-x64 --dart-define=APP_VERSION=1.0 --dart-define=SHOT=$scene
+            cp build/app/outputs/flutter-apk/app-release.apk shots-apk/$scene.apk
+          done
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -37,6 +42,7 @@ jobs:
           api-level: 34
           target: google_apis
           arch: x86_64
+          profile: pixel_7_pro
           ram-size: 4096M
           disable-animations: true
           script: bash ci/play_screenshots.sh
