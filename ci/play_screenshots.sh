@@ -18,6 +18,7 @@ shoot() {   # الاسم، المقاس، الكثافة، المشهد
   adb exec-out screencap -p > "shots/$1/$4.png"
 }
 for scene in library1 editor ai settings; do
+  adb uninstall $PKG >/dev/null 2>&1
   adb install -r flutter/shots-apk/$scene.apk || exit 1
   for p in BLUETOOTH_SCAN BLUETOOTH_CONNECT; do adb shell pm grant $PKG android.permission.$p; done
   shoot phone 1080x1920 400 $scene
