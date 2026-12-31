@@ -49,6 +49,26 @@ if platform == 'android':
         return s
     edit('android/app/build.gradle.kts' if kts else 'android/app/build.gradle', gradle)
 
+    # توقيع Google Play: يشتغل فقط إذا مفتاح الرفع موجود (أسرار GitHub)، وإلا يبقى توقيع التجربة.
+    if os.environ.get('ANDROID_KEYSTORE_PATH'):
+        assert kts, 'القالب تغير: نتوقع build.gradle.kts'
+        def signing(s):
+            block = '''android {
+    signingConfigs {
+        create("upload") {
+            storeFile = file(System.getenv("ANDROID_KEYSTORE_PATH"))
+            storePassword = System.getenv("ANDROID_KEYSTORE_PASSWORD")
+            keyAlias = "upload"
+            keyPassword = System.getenv("ANDROID_KEYSTORE_PASSWORD")
+        }
+    }
+'''
+            n = s.replace('android {\n', block, 1)
+            m = n.replace('signingConfig = signingConfigs.getByName("debug")', 'signingConfig = signingConfigs.getByName("upload")')
+            assert n != s and m != n, 'ما انضاف توقيع الرفع'
+            return m
+        edit('android/app/build.gradle.kts', signing)
+
 if platform == 'windows':
     def main_cpp(s):
         s = s.replace('L"rawsam_printer"', 'L"Rawsam Printer"')

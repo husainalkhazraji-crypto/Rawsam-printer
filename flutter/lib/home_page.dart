@@ -49,6 +49,8 @@ class _HomePageState extends State<HomePage> {
     if (cats.isEmpty || !mounted) return;
     final second = cats.length > 1 ? cats[1] : cats[0];
     switch (scene) {
+      case 'library1':
+        setState(() => tab = cats.first.id);
       case 'library':
         setState(() => tab = second.id);
       case 'editor':
