@@ -1,0 +1,97 @@
+Starting: Intent { cmp=com.husainalkhazraji.rawsamprinter/com.husainalkhazraji.rawsam_printer.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.husainalkhazraji.rawsamprinter/com.husainalkhazraji.rawsam_printer.MainActivity
+TotalTime: 3332
+WaitTime: 3375
+Complete
+Starting: Intent { cmp=com.husainalkhazraji.rawsamprinter/com.husainalkhazraji.rawsam_printer.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.husainalkhazraji.rawsamprinter/com.husainalkhazraji.rawsam_printer.MainActivity
+TotalTime: 3364
+WaitTime: 3438
+Complete
+Starting: Intent { cmp=com.husainalkhazraji.rawsamprinter/com.husainalkhazraji.rawsam_printer.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.husainalkhazraji.rawsamprinter/com.husainalkhazraji.rawsam_printer.MainActivity
+TotalTime: 3202
+WaitTime: 3258
+Complete
+Starting: Intent { cmp=com.husainalkhazraji.rawsamprinter/com.husainalkhazraji.rawsam_printer.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.husainalkhazraji.rawsamprinter/com.husainalkhazraji.rawsam_printer.MainActivity
+TotalTime: 1680
+WaitTime: 1800
+Complete
+Starting: Intent { cmp=com.husainalkhazraji.rawsamprinter/com.husainalkhazraji.rawsam_printer.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.husainalkhazraji.rawsamprinter/com.husainalkhazraji.rawsam_printer.MainActivity
+TotalTime: 2778
+WaitTime: 2875
+Complete
+Starting: Intent { cmp=com.husainalkhazraji.rawsamprinter/com.husainalkhazraji.rawsam_printer.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.husainalkhazraji.rawsamprinter/com.husainalkhazraji.rawsam_printer.MainActivity
+TotalTime: 3155
+WaitTime: 3158
+Complete
+Starting: Intent { cmp=com.husainalkhazraji.rawsamprinter/com.husainalkhazraji.rawsam_printer.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.husainalkhazraji.rawsamprinter/com.husainalkhazraji.rawsam_printer.MainActivity
+TotalTime: 2145
+WaitTime: 2156
+Complete
+Starting: Intent { cmp=com.husainalkhazraji.rawsamprinter/com.husainalkhazraji.rawsam_printer.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.husainalkhazraji.rawsamprinter/com.husainalkhazraji.rawsam_printer.MainActivity
+TotalTime: 3034
+WaitTime: 3100
+Complete
+Starting: Intent { cmp=com.husainalkhazraji.rawsamprinter/com.husainalkhazraji.rawsam_printer.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.husainalkhazraji.rawsamprinter/com.husainalkhazraji.rawsam_printer.MainActivity
+TotalTime: 2888
+WaitTime: 2922
+Complete
+Starting: Intent { cmp=com.husainalkhazraji.rawsamprinter/com.husainalkhazraji.rawsam_printer.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.husainalkhazraji.rawsamprinter/com.husainalkhazraji.rawsam_printer.MainActivity
+TotalTime: 1971
+WaitTime: 2067
+Complete
+Starting: Intent { cmp=com.husainalkhazraji.rawsamprinter/com.husainalkhazraji.rawsam_printer.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.husainalkhazraji.rawsamprinter/com.husainalkhazraji.rawsam_printer.MainActivity
+TotalTime: 2922
+WaitTime: 2959
+Complete
+Starting: Intent { cmp=com.husainalkhazraji.rawsamprinter/com.husainalkhazraji.rawsam_printer.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.husainalkhazraji.rawsamprinter/com.husainalkhazraji.rawsam_printer.MainActivity
+TotalTime: 3146
+WaitTime: 3169
+Complete
+12-31 19:43:08.395   976   976 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-31 19:43:54.368  4294  4326 I flutter : [IMPORTANT:flutter/shell/platform/android/android_context_gl_impeller.cc(105)] Using the Impeller rendering backend (OpenGLES).
+12-31 19:44:45.066  5260  5286 I flutter : [IMPORTANT:flutter/shell/platform/android/android_context_gl_impeller.cc(105)] Using the Impeller rendering backend (OpenGLES).
+12-31 19:45:35.496  6178  6211 I flutter : [IMPORTANT:flutter/shell/platform/android/android_context_gl_impeller.cc(105)] Using the Impeller rendering backend (OpenGLES).
+12-31 19:46:29.275  6731  6752 I flutter : [IMPORTANT:flutter/shell/platform/android/android_context_gl_impeller.cc(105)] Using the Impeller rendering backend (OpenGLES).
+12-31 19:47:18.160  6902  6923 I flutter : [IMPORTANT:flutter/shell/platform/android/android_context_gl_impeller.cc(105)] Using the Impeller rendering backend (OpenGLES).
+12-31 19:48:07.277  7050  7072 I flutter : [IMPORTANT:flutter/shell/platform/android/android_context_gl_impeller.cc(105)] Using the Impeller rendering backend (OpenGLES).
+12-31 19:48:59.627  7287  7309 I flutter : [IMPORTANT:flutter/shell/platform/android/android_context_gl_impeller.cc(105)] Using the Impeller rendering backend (OpenGLES).
+12-31 19:49:49.099  7443  7465 I flutter : [IMPORTANT:flutter/shell/platform/android/android_context_gl_impeller.cc(105)] Using the Impeller rendering backend (OpenGLES).
+12-31 19:50:38.237  7578  7600 I flutter : [IMPORTANT:flutter/shell/platform/android/android_context_gl_impeller.cc(105)] Using the Impeller rendering backend (OpenGLES).
+12-31 19:51:30.392  7809  7830 I flutter : [IMPORTANT:flutter/shell/platform/android/android_context_gl_impeller.cc(105)] Using the Impeller rendering backend (OpenGLES).
+12-31 19:52:19.409  7956  7977 I flutter : [IMPORTANT:flutter/shell/platform/android/android_context_gl_impeller.cc(105)] Using the Impeller rendering backend (OpenGLES).
+12-31 19:53:09.063  8058  8080 I flutter : [IMPORTANT:flutter/shell/platform/android/android_context_gl_impeller.cc(105)] Using the Impeller rendering backend (OpenGLES).
