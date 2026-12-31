@@ -49,6 +49,10 @@ if platform == 'android':
         return s
     edit('android/app/build.gradle.kts' if kts else 'android/app/build.gradle', gradle)
 
+    # مكتبة الذكاء الاصطناعي تنادي كلاساتها من كود C بالاسم، فلازم R8 ما يحذفها ولا يغير أسماءها (وإلا التطبيق يطلع).
+    with open(os.path.join(here, 'android/app/proguard-rules.pro'), 'a', encoding='utf-8') as f:
+        f.write('\n-keep class ai.onnxruntime.** { *; }\n-dontwarn ai.onnxruntime.**\n')
+
     # توقيع Google Play: يشتغل فقط إذا مفتاح الرفع موجود (أسرار GitHub)، وإلا يبقى توقيع التجربة.
     if os.environ.get('ANDROID_KEYSTORE_PATH'):
         assert kts, 'القالب تغير: نتوقع build.gradle.kts'

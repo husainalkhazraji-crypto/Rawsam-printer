@@ -13,3 +13,4 @@ flutter/.dart_tool/
 flutter/dist/
 flutter/.metadata
 flutter/pubspec.lock
+__pycache__/

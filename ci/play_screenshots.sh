@@ -5,6 +5,7 @@ PKG=com.husainalkhazraji.rawsamprinter
 ACT=$PKG/com.husainalkhazraji.rawsam_printer.MainActivity
 mkdir -p shots
 adb shell settings put global sysui_demo_allowed 1
+adb shell settings put global hide_error_dialogs 1
 demo() { adb shell am broadcast -a com.android.systemui.demo -e command "$@" >/dev/null; }
 
 shoot() {   # الاسم، المقاس، الكثافة، المشهد
@@ -27,4 +28,6 @@ for scene in library1 editor ai settings; do
 done
 adb logcat -d | grep -E "flutter|AndroidRuntime|FATAL" | tail -60 >> shots/log.txt || true
 adb shell wm size reset; adb shell wm density reset; adb shell input keyevent HOME; sleep 6; adb shell input swipe 700 2400 700 600; sleep 4; adb exec-out screencap -p > shots/home.png
+# يفشل التشغيل إذا التطبيق طلع (crash) بأي صفحة
+adb logcat -d | grep -E "Fatal signal.*rawsam|FATAL EXCEPTION" && exit 1
 exit 0
